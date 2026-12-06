@@ -1,0 +1,33 @@
+name: Platform klasörlerini üret
+
+# Flutter SDK olmayan bir ortamdan android/ ve ios/ klasörlerini üretmek için bir kez elle çalıştırılır.
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Sonucun gönderileceği dal
+        default: chore/platforms
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: flutter create (yalnız eksik dosyaları üretir)
+        run: flutter create --org com.furkycl --project-name kasaba_parkuru --platforms android,ios .
+      - name: Dala gönder
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898099+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "${{ inputs.branch }}"
+          git add -A
+          git commit -m "chore: flutter create ile android ve ios klasörlerini üret"
+          git push origin "${{ inputs.branch }}"

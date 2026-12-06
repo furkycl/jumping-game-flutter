@@ -1,0 +1,10 @@
+{
+  "name": "kasaba-parkuru-game",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs && cp dist/index.html ../assets/game/index.html && node gen_dart.mjs"
+  },
+  "dependencies": { "three": "0.170.0" },
+  "devDependencies": { "esbuild": "0.24.0" }
+}

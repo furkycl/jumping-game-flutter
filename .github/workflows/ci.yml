@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  game:
+    name: Oyun motoru (web) derlemesi
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: game
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: game/package-lock.json
+      - run: npm ci
+      - run: node build.mjs
+      - name: Gömülü oyun dosyası güncel mi
+        run: |
+          if ! cmp -s dist/index.html ../assets/game/index.html; then
+            echo "::error file=assets/game/index.html::Oyun derlemesi güncel değil. game klasöründe 'npm run build' çalıştır."
+            exit 1
+          fi
+
+  flutter:
+    name: Flutter analiz ve test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter --version
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
