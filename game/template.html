@@ -69,7 +69,27 @@ tr.me td{background:rgba(255,90,60,.14);font-weight:700}.rk{width:2.2em;font-wei
 #jumpB{position:absolute;right:max(22px,env(safe-area-inset-right));bottom:max(34px,env(safe-area-inset-bottom));width:92px;height:92px;border-radius:50%;border:0;background:rgba(255,90,60,.85);color:#fff;font-weight:800;font-size:17px;pointer-events:auto;box-shadow:0 5px 0 #b8381f;touch-action:none}
 #jumpB.on{transform:translateY(3px);box-shadow:0 2px 0 #b8381f}
 .thint{position:absolute;left:18px;bottom:max(22px,env(safe-area-inset-bottom));color:#fff;font-weight:700;font-size:13px;opacity:.85;text-shadow:0 1px 3px rgba(0,0,0,.5)}
-html.host .ov{display:none!important}
+
+.home .topbar,.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.topbar h2{margin:0}
+.tb{display:flex;gap:8px}.ib{width:46px;height:46px;border-radius:14px;border:1.5px solid var(--line);background:rgba(255,255,255,.06);display:grid;place-items:center}
+.ib svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.btn.big{width:100%;min-height:58px;font-size:20px;margin:14px 0 10px}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mode{border:1.5px solid var(--line);background:rgba(255,255,255,.06);border-radius:16px;min-height:76px;padding:10px 14px;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.mode b{font-size:17px}.mode span{font-size:13px;color:var(--mut)}.mode.on{border-color:#2563eb;background:rgba(37,99,235,.18)}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;border-bottom:1px solid var(--line);font-weight:700}
+.srow input{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);padding:0 12px;max-width:60%}
+.tog{width:56px;height:32px;border-radius:999px;border:0;background:rgba(255,255,255,.18);position:relative;flex:none}
+.tog::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}
+.tog[aria-checked=true]{background:var(--acc)}.tog[aria-checked=true]::after{left:27px}
+.btn.danger{background:rgba(239,68,68,.18);color:#fecaca}.btn.link{background:transparent;text-decoration:underline;min-height:44px;padding:0 10px;font-weight:600;font-size:15px}
+.shop .hero{border-radius:18px;background:linear-gradient(160deg,#1f2a44,#0f1626);padding:14px;margin-bottom:12px}.shop .hero svg{width:100%;height:auto;display:block}
+.ben{margin:6px 0 4px;padding:0;list-style:none;display:grid;gap:8px;font-weight:700}.ben li::before{content:"✓";color:var(--gold);margin-right:10px}
+.legal{max-height:60vh;overflow:auto;font-size:15px;line-height:1.55;color:#dbe3ee}.legal h3{margin:16px 0 4px;font-size:17px}
+.onbsc{min-height:280px;display:grid;place-items:center;text-align:center}.onbsc svg{width:180px;height:140px}.onbsc h2{margin:8px 0 4px;font-size:26px}
+.onbsc .art{animation:pop .5s ease-out}@keyframes pop{from{transform:translateY(16px) scale(.92);opacity:0}}
+.dots{display:flex;gap:8px;justify-content:center;margin:6px 0 4px}.dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.25)}.dots i.on{background:var(--acc);width:22px;border-radius:5px}
+
 .btn.on{background:#2563eb;color:#fff;box-shadow:0 4px 0 #1e40af}
 .lock{flex:none;width:64px;height:64px;border-radius:18px;display:grid;place-items:center;font-size:24px;font-weight:850;background:rgba(255,255,255,.08);border:2px solid var(--line);font-variant-numeric:tabular-nums}
 .plist{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}.plist li{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.06);border-radius:12px;padding:10px 12px;font-weight:700}
@@ -84,15 +104,64 @@ html.host .ov{display:none!important}
 </div>
 <div id="toast"></div><div id="tip" hidden></div>
 
-<div class="ov" id="menu" hidden><div class="card">
- <h1>Kasaba Parkuru</h1>
- <p class="sub">Üç dünya, otuz bölüm, on bir uzun parkur, her gün yeni bir Günün Parkuru ve Sonsuz Koşu. Altın madalyayı kap, hayaletini geç, tabloda arkadaşlarını geç.</p>
- <div class="lbl">Karakter</div><div class="chars" id="chars" role="group" aria-label="Karakter"></div>
- <div class="lbl">Dünya</div><div class="worlds" id="worlds" role="group" aria-label="Dünya"></div>
- <div class="lbl">Bölüm</div><div class="lv" id="lvls"></div>
- <div class="lbl">Grafik kalitesi</div><div class="qual" id="qual" role="group" aria-label="Grafik"><button data-q="0">Düşük</button><button data-q="1">Orta</button><button data-q="2">Yüksek</button></div>
- <div class="row"><button class="btn pri" id="play">Oyna</button><button class="btn on" id="onlineBtn">Online yarış</button><button class="btn" id="dailyBtn">Günün Parkuru</button><button class="btn" id="endlessBtn">Sonsuz Koşu</button><button class="btn" id="boardBtn">Skor tablosu</button><span id="totalLine" class="sm" style="margin:0"></span></div>
+<div class="ov" id="menu" hidden><div class="card home">
+ <div class="topbar"><h1>Kasaba Parkuru</h1><div class="tb"><button class="ib" id="shopBtn" aria-label="Reklamsız" hidden><svg viewBox="0 0 24 24"><path d="M6 7h12l-1.2 12.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8L6 7Zm3 0V6a3 3 0 0 1 6 0v1"/></svg></button><button class="ib" id="setBtn" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button></div></div>
+ <div class="chars" id="chars" role="group" aria-label="Karakter"></div>
+ <button class="btn pri big" id="play">Oyna</button>
+ <div class="modes">
+  <button class="mode" id="levelsBtn"><b>Bölümler</b><span id="totalLine"></span></button>
+  <button class="mode" id="dailyBtn"><b>Günün Parkuru</b><span>Her gün yeni, herkese aynı</span></button>
+  <button class="mode" id="endlessBtn"><b>Sonsuz Koşu</b><span id="endlessLine">3 canla en uzağa</span></button>
+  <button class="mode on" id="onlineBtn"><b>Online yarış</b><span>İlk bitiren kazanır</span></button>
+ </div>
+ <div class="row"><button class="btn" id="boardBtn">Skor tablosu</button></div>
  <p class="sm" id="ctrlHelp"><kbd>W A S D</kbd> veya oklar ile koş, <kbd>Boşluk</kbd> ile zıpla (basılı tutarsan daha yükseğe), fareyle sürükleyerek ya da <kbd>Q</kbd> <kbd>E</kbd> ile kamerayı çevir. <kbd>R</kbd> baştan, <kbd>Esc</kbd> duraklat.</p>
+</div></div>
+
+<div class="ov" id="levels" hidden><div class="card">
+ <div class="topbar"><h2>Bölümler</h2><button class="btn" id="lvBack">Geri</button></div>
+ <div class="worlds" id="worlds" role="group" aria-label="Dünya"></div>
+ <div class="lv" id="lvls" style="margin-top:12px"></div>
+ <div class="row"><button class="btn pri" id="lvPlay">Oyna</button></div>
+</div></div>
+
+<div class="ov" id="settings" hidden><div class="card" style="width:min(520px,100%)">
+ <div class="topbar"><h2>Ayarlar</h2><button class="btn" id="setBack">Kapat</button></div>
+ <div class="srow"><span>Oyuncu adı</span><input id="sName" maxlength="16" autocomplete="nickname" placeholder="Oyuncu"></div>
+ <div class="srow"><span>Ses</span><button class="tog" id="sSnd" role="switch"></button></div>
+ <div class="srow"><span>Titreşim</span><button class="tog" id="sHap" role="switch"></button></div>
+ <div class="srow"><span>Hayalet koşu</span><button class="tog" id="sGhost" role="switch"></button></div>
+ <div class="lbl">Grafik kalitesi</div><div class="qual" id="qual" role="group" aria-label="Grafik"><button data-q="0">Düşük</button><button data-q="1">Orta</button><button data-q="2">Yüksek</button></div>
+ <div id="sBuyRow"><div class="lbl">Satın alımlar</div><div class="row" style="margin-top:4px"><button class="btn" id="sNoAds">Reklamları kaldır</button><button class="btn" id="sRestore">Satın alımları geri yükle</button></div></div>
+ <div class="lbl">Gizlilik</div><div class="row" style="margin-top:4px"><button class="btn" id="sPrivacy">Gizlilik politikası</button><button class="btn" id="sTerms">Kullanım şartları</button><button class="btn" id="sAdPrefs" hidden>Reklam izinleri</button></div>
+ <div class="row"><button class="btn danger" id="sDelete">Verilerimi sil</button></div>
+ <p class="sm" id="sVer"></p>
+</div></div>
+
+<div class="ov" id="shop" hidden><div class="card shop" style="width:min(460px,100%)">
+ <div class="hero"><svg viewBox="0 0 200 110" aria-hidden="true"><defs><linearGradient id="hg" x1="0" x2="1"><stop offset="0" stop-color="#ff5a3c"/><stop offset="1" stop-color="#ffc83d"/></linearGradient></defs><path d="M10 95 L60 60 L90 75 L140 30 L190 55" fill="none" stroke="url(#hg)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="140" cy="30" r="10" fill="#fff"/></svg></div>
+ <h2>Kesintisiz koş</h2>
+ <ul class="ben"><li>Bölüm aralarında reklam yok</li><li>Ana menüde reklam yok</li><li>Ödüllü reklamlar istersen yine açık kalır</li></ul>
+ <button class="btn pri big" id="shopBuy">Reklamları kaldır</button>
+ <div class="row" style="justify-content:center"><button class="btn link" id="shopRestore">Geri yükle</button><button class="btn link" id="shopTerms">Şartlar</button><button class="btn link" id="shopPrivacy">Gizlilik</button></div>
+ <p class="sm" style="text-align:center">Tek seferlik ödeme. Abonelik değildir, yenilenmez.</p>
+ <div class="row" style="justify-content:center"><button class="btn" id="shopClose">Şimdi değil</button></div>
+</div></div>
+
+<div class="ov" id="legal" hidden><div class="card" style="width:min(640px,100%)">
+ <div class="topbar"><h2 id="legalTitle"></h2><button class="btn" id="legalBack">Kapat</button></div>
+ <div class="legal" id="legalBody"></div>
+</div></div>
+
+<div class="ov" id="confirm" hidden><div class="card" style="width:min(420px,100%)">
+ <h2 id="cfTitle"></h2><p class="sub" id="cfText"></p>
+ <div class="row"><button class="btn danger" id="cfYes"></button><button class="btn" id="cfNo">Vazgeç</button></div>
+</div></div>
+
+<div class="ov onb" id="onb" hidden><div class="card" style="width:min(460px,100%)">
+ <div class="onbsc" id="onbSc"></div>
+ <div class="dots" id="onbDots"></div>
+ <div class="row" style="justify-content:space-between"><button class="btn link" id="onbSkip">Geç</button><button class="btn pri" id="onbNext">Devam</button></div>
 </div></div>
 
 <div class="ov" id="result" hidden><div class="card res">
@@ -100,12 +169,14 @@ html.host .ov{display:none!important}
  <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span class="medal" id="rMedal"></span><span id="rPb" class="newpb"></span></div>
  <div class="stats"><div><span>Düşüş</span><b id="rDeaths">0</b></div><div><span>En iyin</span><b id="rBest">–</b></div><div><span>Tablodaki yerin</span><b id="rRank">–</b></div></div>
  <div class="goals" id="rGoals"></div>
- <div class="row"><button class="btn pri" id="rNext">Sonraki bölüm</button><button class="btn" id="rAgain">Tekrar dene</button><button class="btn" id="rCopy">Sonucu kopyala</button><button class="btn" id="rMenu">Menü</button></div>
+ <div class="row" id="rReviveRow" hidden><button class="btn pri" id="rRevive">Reklam izle, bir can daha al</button></div>
+ <div class="row"><button class="btn pri" id="rNext">Sonraki bölüm</button><button class="btn" id="rAgain">Tekrar dene</button><button class="btn" id="rCopy">Paylaş</button><button class="btn" id="rMenu">Menü</button></div>
 </div></div>
 
 <div class="ov" id="pause" hidden><div class="card" style="width:min(440px,100%)">
  <h2>Duraklatıldı</h2><p class="sub" id="pInfo"></p>
- <div class="row"><button class="btn pri" id="pResume">Devam</button><button class="btn" id="pRestart">Baştan</button><button class="btn" id="pGhost">Hayalet: açık</button><button class="btn" id="pMenu">Menü</button></div>
+ <div class="row"><button class="btn pri" id="pResume">Devam</button><button class="btn" id="pRestart">Baştan</button><button class="btn" id="pGhost">Hayalet: açık</button><button class="btn" id="pSet">Ayarlar</button><button class="btn" id="pMenu">Menü</button></div>
+ <div class="row" id="pSkipRow" hidden><button class="btn" id="pSkip">Reklam izle, bölümü atla</button></div>
 </div></div>
 
 <div class="ov" id="board" hidden><div class="card">

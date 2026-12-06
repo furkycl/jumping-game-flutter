@@ -1,7 +1,7 @@
 name: kasaba_parkuru
-description: "Kasaba Parkuru — 30 bölümlük 3B parkur oyunu (Flutter kabuk + WebGL oyun motoru)."
+description: "Kasaba Parkuru: 3B parkur oyunu (Flutter kabuk ve WebGL oyun motoru)."
 publish_to: 'none'
-version: 2.0.0+2
+version: 2.1.0+3
 
 environment:
   sdk: '>=3.5.0 <4.0.0'
@@ -10,7 +10,6 @@ dependencies:
   flutter:
     sdk: flutter
   webview_flutter: ^4.10.0
-  shared_preferences: ^2.3.2
 
 dev_dependencies:
   flutter_test:

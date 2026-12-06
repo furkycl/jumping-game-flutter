@@ -1,63 +1,151 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
-import 'app_state.dart';
-import 'screens/home_screen.dart';
+import 'bridge.dart';
+import 'local_server.dart';
+import 'services/ads_service.dart';
+import 'services/purchases_service.dart';
 
-const kAccent = Color(0xFFFF5A3C);
-const kGold = Color(0xFFFFC83D);
-const kSilver = Color(0xFFC9D3DE);
-const kBronze = Color(0xFFD98A4E);
 const kBg = Color(0xFF0B0F16);
-const kCard = Color(0xFF151C28);
-const kMuted = Color(0xFFA3B0C2);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
-  final state = AppState();
-  await state.load();
-  runApp(KasabaApp(state: state));
-}
-
-/// Uygulama durumunu ağaca dağıtır (ek paket gerektirmez).
-class AppScope extends InheritedNotifier<AppState> {
-  const AppScope({super.key, required AppState state, required super.child}) : super(notifier: state);
-  static AppState of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
-  static AppState read(BuildContext context) => context.getInheritedWidgetOfExactType<AppScope>()!.notifier!;
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  final server = LocalGameServer();
+  await server.start();
+  runApp(KasabaApp(server: server, ads: NoAdsService(), purchases: NoPurchasesService()));
 }
 
 class KasabaApp extends StatelessWidget {
-  final AppState state;
-  const KasabaApp({super.key, required this.state});
+  const KasabaApp({super.key, required this.server, required this.ads, required this.purchases});
+
+  final LocalGameServer server;
+  final AdsService ads;
+  final PurchasesService purchases;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = ColorScheme.fromSeed(seedColor: kAccent, brightness: Brightness.dark, surface: kCard);
-    return AppScope(
-      state: state,
-      child: MaterialApp(
-        title: 'Kasaba Parkuru',
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          useMaterial3: true,
-          colorScheme: scheme,
-          scaffoldBackgroundColor: kBg,
-          filledButtonTheme: FilledButtonThemeData(
-            style: FilledButton.styleFrom(
-              backgroundColor: kAccent,
-              foregroundColor: Colors.white,
-              minimumSize: const Size(64, 52),
-              textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-            ),
-          ),
-        ),
-        home: const HomeScreen(),
-      ),
+    return MaterialApp(
+      title: 'Kasaba Parkuru',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(brightness: Brightness.dark, scaffoldBackgroundColor: kBg),
+      home: GameShell(server: server, ads: ads, purchases: purchases),
     );
   }
 }
 
-Color medalColor(int m) => switch (m) { 0 => kGold, 1 => kSilver, 2 => kBronze, _ => Colors.transparent };
-String medalName(int m) => switch (m) { 0 => 'Altın', 1 => 'Gümüş', 2 => 'Bronz', _ => 'Madalyasız' };
-String fmtTime(double s) => s.toStringAsFixed(2).replaceAll('.', ',');
+/// Tüm arayüz (menüler, ayarlar, oyun) WebView içindeki HTML oyunda.
+/// Bu kabuk yalnızca yerel hizmetleri sağlar: reklam, satın alma, titreşim, paylaşım, geri tuşu.
+class GameShell extends StatefulWidget {
+  const GameShell({super.key, required this.server, required this.ads, required this.purchases});
+
+  final LocalGameServer server;
+  final AdsService ads;
+  final PurchasesService purchases;
+
+  @override
+  State<GameShell> createState() => _GameShellState();
+}
+
+class _GameShellState extends State<GameShell> with WidgetsBindingObserver {
+  late final WebViewController _web;
+  late final NativeBridge _bridge;
+  bool _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _web = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(kBg)
+      ..setNavigationDelegate(NavigationDelegate(
+        onPageFinished: (_) {
+          if (mounted) setState(() => _loaded = true);
+        },
+        onNavigationRequest: (req) {
+          final uri = Uri.tryParse(req.url);
+          final local = uri != null && uri.host == '127.0.0.1';
+          return local ? NavigationDecision.navigate : NavigationDecision.prevent;
+        },
+      ))
+      ..addJavaScriptChannel('KPHost', onMessageReceived: (m) => _bridge.handle(m.message));
+    _bridge = NativeBridge(
+      ads: widget.ads,
+      purchases: widget.purchases,
+      runJs: (code) => _web.runJavaScript(code),
+      haptic: _haptic,
+      share: _share,
+      exit: () => SystemNavigator.pop(),
+    );
+    unawaited(_boot());
+  }
+
+  Future<void> _boot() async {
+    await Future.wait([widget.ads.init(), widget.purchases.init()]);
+    await _web.loadRequest(widget.server.url);
+  }
+
+  void _haptic(String kind) {
+    switch (kind) {
+      case 'heavy':
+        HapticFeedback.heavyImpact();
+      case 'success':
+        HapticFeedback.mediumImpact();
+      default:
+        HapticFeedback.selectionClick();
+    }
+  }
+
+  Future<void> _share(String text) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Sonuç kopyalandı. Arkadaşına gönder!'), duration: Duration(seconds: 2)),
+    );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+      unawaited(_bridge.pushState());
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    unawaited(widget.server.stop());
+    super.dispose();
+  }
+
+  Future<void> _onBack() async {
+    final r = await _web.runJavaScriptReturningResult('window.KP ? window.KP.back() : false');
+    final handled = r == true || r.toString() == 'true' || r.toString() == '1';
+    if (!handled) await SystemNavigator.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_onBack());
+      },
+      child: Scaffold(
+        backgroundColor: kBg,
+        body: Stack(
+          children: [
+            Positioned.fill(child: WebViewWidget(controller: _web)),
+            if (!_loaded) const ColoredBox(color: kBg, child: Center(child: CircularProgressIndicator())),
+          ],
+        ),
+      ),
+    );
+  }
+}

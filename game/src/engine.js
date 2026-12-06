@@ -28,13 +28,13 @@ export function createGame({ canvas, quality = 1, coarse = false, onEvent = () =
   let charIdx = 0, player = CH[0];
 
   // ── ses (sentez)
-  let AC = null, noiseBuf = null, windNode = null;
-  const ac = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume();
+  let AC = null, noiseBuf = null, windNode = null, master = null, soundOn = true;
+  const ac = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); if (!master) { master = AC.createGain(); master.gain.value = soundOn ? 1 : 0; master.connect(AC.destination); }
     if (!noiseBuf) { noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return AC; } catch { return null; } };
   const tone = (f, d, type = 'sine', f2 = null, vol = 0.06) => { const a = ac(); if (!a) return; const o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
-    o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(a.destination); o.start(t); o.stop(t + d + 0.02); };
+    o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(master); o.start(t); o.stop(t + d + 0.02); };
   const noise = (d, fq, vol = 0.08, type = 'lowpass', q = 1) => { const a = ac(); if (!a) return; const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime;
-    s.buffer = noiseBuf; f.type = type; f.frequency.value = fq; f.Q.value = q; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(f).connect(g).connect(a.destination); s.start(t, Math.random() * 0.5); s.stop(t + d + 0.02); };
+    s.buffer = noiseBuf; f.type = type; f.frequency.value = fq; f.Q.value = q; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(f).connect(g).connect(master); s.start(t, Math.random() * 0.5); s.stop(t + d + 0.02); };
   const SFX = {
     step: k => { const w = L ? L.w : 0; noise(0.09, w === 2 ? 2400 : w === 1 ? 1500 : 700, 0.035 + 0.03 * k, w === 2 ? 'highpass' : 'lowpass'); },
     jump: () => { noise(0.18, 900, 0.05, 'bandpass', 0.7); tone(220, 0.12, 'sine', 330, 0.025); },
@@ -52,7 +52,7 @@ export function createGame({ canvas, quality = 1, coarse = false, onEvent = () =
   };
   function ambience(w) { const a = ac(); if (!a) return; if (windNode) { try { windNode.s.stop(); } catch {} }
     const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = noiseBuf; s.loop = true; f.type = 'lowpass'; f.frequency.value = w === 1 ? 500 : w === 2 ? 900 : 350; g.gain.value = 0.012;
-    s.connect(f).connect(g).connect(a.destination); s.start(); windNode = { s, g }; }
+    s.connect(f).connect(g).connect(master); s.start(); windNode = { s, g }; }
 
   // ── malzemeler
   const matCache = {};
@@ -559,7 +559,7 @@ export function createGame({ canvas, quality = 1, coarse = false, onEvent = () =
     menu(i) { raceAt = 0; setRemotes([]); build(i ?? li); mode = 'menu'; paused = false; P.face = 0; player.root.rotation.y = 0; },
     pause(b) { paused = b; last = performance.now(); },
     restart() { resetLevel(true); paused = false; mode = 'play'; last = performance.now(); },
-    setChar, setGhost(g) { ghost = g; }, setRemotes, raceLeft() { return raceAt ? (raceAt - performance.now()) / 1000 : 0; }, get vel() { return P.v; }, setQuality(q) { env.setQuality(q); size(); },
+    setChar, setGhost(g) { ghost = g; }, setRemotes, raceLeft() { return raceAt ? (raceAt - performance.now()) / 1000 : 0; }, get vel() { return P.v; }, setQuality(q) { env.setQuality(q); size(); }, setSound(on) { soundOn = !!on; if (master) master.gain.value = soundOn ? 1 : 0; },
     onFrame(cb) { onFrameCb = cb; },
     get li() { return li; }, get spawnPos() { return spawn; }, get progress() { return Math.max(0, -P.p.z); }, get L() { return L; }, get t() { return t; }, get runT() { return runT; }, get deaths() { return deaths; }, get finished() { return finished; }, get started() { return started; },
     get mode() { return mode; }, get paused() { return paused; }, get charIdx() { return charIdx; }, get ents() { return ents; }, get parity() { return parity; },

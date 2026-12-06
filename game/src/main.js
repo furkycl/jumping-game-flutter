@@ -2,20 +2,21 @@
 import { createGame, LEVELS } from './engine.js';
 import { makeDaily, makeEndless, dayKey } from './tracks.js';
 import { WORLDS } from './world.js';
+import { platform } from './platform.js';
+import { CONFIG } from './config.js';
+import { PRIVACY, TERMS } from './legal.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const fmt = s => Math.max(0, s).toFixed(2).replace('.', ',');
 const store = { get(k, d) { try { const v = localStorage.getItem('kp2_' + k); return v ? JSON.parse(v) : d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('kp2_' + k, JSON.stringify(v)); } catch {} } };
 const GROUPS = [...WORLDS.slice(0, 3).map((w, i) => ({ name: w.name, from: i * 10, to: i * 10 + 10 })), { name: 'Uzun Parkurlar', from: 30, to: LEVELS.length }];
-const HOST = typeof window.KPHost !== 'undefined' && window.KPHost && typeof window.KPHost.postMessage === 'function';
-const post = o => { if (HOST) try { window.KPHost.postMessage(JSON.stringify(o)); } catch {} };
 const coarse = matchMedia('(pointer:coarse)').matches;
-document.documentElement.classList.toggle('host', HOST);
+document.documentElement.classList.toggle('app', platform.isApp);
 
 const best = store.get('best', {}), ghosts = store.get('ghosts', {});
 let quality = store.get('q', coarse ? 1 : 2), ghostOn = store.get('ghost', true), charIdx = store.get('char', 0), selLevel = Math.min(store.get('sel', 0), LEVELS.length - 1), selWorld = selLevel >= 30 ? 3 : Math.floor(selLevel / 10);
-let hostGhost = null, hostBest = null;
+let soundOn = store.get('snd', true), hapOn = store.get('hap', true), skipped = store.get('skip', {});
 const DOTS = ['#9aa6b2', '#e9edf1', '#d9542b', '#3b2a6e'];
 const MED = [['Altın', 'var(--gold)'], ['Gümüş', 'var(--silver)'], ['Bronz', 'var(--bronze)'], ['Madalyasız', 'transparent']];
 const medalOf = (i, s) => s == null ? -1 : s <= LEVELS[i].medals[0] ? 0 : s <= LEVELS[i].medals[1] ? 1 : s <= LEVELS[i].medals[2] ? 2 : 3;
@@ -25,24 +26,24 @@ const toast = m => { const el = $('toast'); el.textContent = m; el.classList.add
 const tip = m => { const el = $('tip'); el.textContent = m; el.style.opacity = 1; clearTimeout(tipT); tipT = setTimeout(() => el.style.opacity = 0, 8000); };
 
 const G = createGame({ canvas: $('c'), quality, coarse, onEvent });
-G.setChar(charIdx);
+G.setChar(charIdx); G.setSound(soundOn);
 if (__TEST__) { window.__kp = G; window.__mk = { makeDaily, makeEndless }; } // yalnız test derlemesinde
 
 function onEvent(e) {
   if (e.type === 'toast') toast(e.text);
   else if (e.type === 'tip') tip(e.text);
   else if (e.type === 'deaths') { $('dn').textContent = e.n; if (e.n) { const d = $('deaths'); d.classList.remove('bump'); void d.offsetWidth; d.classList.add('bump'); } }
-  else if (e.type === 'death') { post({ type: 'death', n: e.n }); if (MODE === 'endless') onEndlessDeath(e.n); }
-  else if (e.type === 'finish') onFinish(e);
+  else if (e.type === 'death') { platform.haptic('heavy'); if (MODE === 'endless') onEndlessDeath(e.n); }
+  else if (e.type === 'finish') { platform.haptic('success'); onFinish(e); }
 }
 G.onFrame(() => {
   if (RACE.on) raceFrame();
   if (G.mode !== 'play') return;
-  $('time').textContent = fmt(G.runT); if (MODE === 'endless') { ENDLESS.max = Math.max(ENDLESS.max, G.progress); } const x = RACE.on ? RACE.hud : MODE === 'endless' ? `${Math.floor(ENDLESS.max)} m · Can ${Math.max(0, 3 - G.deaths)}` : G.extraText(); const ex = $('extra'); ex.hidden = !x; ex.textContent = x;
+  $('time').textContent = fmt(G.runT); if (MODE === 'endless') { ENDLESS.max = Math.max(ENDLESS.max, G.progress); } const x = RACE.on ? RACE.hud : MODE === 'endless' ? `${Math.floor(ENDLESS.max)} m · Can ${Math.max(0, ENDLESS.lives - G.deaths)}` : G.extraText(); const ex = $('extra'); ex.hidden = !x; ex.textContent = x;
 });
 
 // ───────── menü
-function unlocked(i) { return i === 0 || i >= 30 || best[i - 1] != null; }
+function unlocked(i) { return i === 0 || i >= 30 || best[i - 1] != null || !!skipped[i - 1]; }
 function renderMenu() {
   $('chars').innerHTML = G.CH.map((c, i) => `<button data-c="${i}" aria-pressed="${i === charIdx}"><span class="dot" style="background:${DOTS[i]}"></span><span>${esc(c.ad)}</span></button>`).join('');
   $('worlds').innerHTML = GROUPS.map((w, i) => `<button data-w="${i}" aria-pressed="${i === selWorld}">${i < 3 ? (i + 1) + '. ' : ''}${esc(w.name)}</button>`).join('');
@@ -52,39 +53,52 @@ function renderMenu() {
   $('qual').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.q === quality));
   const done = LEVELS.filter((_, i) => i < 30 && best[i] != null).length;
   $('totalLine').textContent = done === 30 ? 'Toplam: ' + fmt(LEVELS.slice(0, 30).reduce((a, _, i) => a + best[i], 0)) + ' sn' : done + '/30 bölüm tamam';
-  $('play').textContent = 'Oyna · ' + (selLevel + 1) + '. ' + LEVELS[selLevel].name;
+  const started = Object.keys(best).length > 0;
+  $('play').textContent = (started ? 'Devam et · ' : 'Oyna · ') + (selLevel + 1) + '. ' + LEVELS[selLevel].name;
+  $('endlessLine').textContent = endlessBest ? 'Rekorun ' + endlessBest + ' m' : '3 canla en uzağa';
+  $('shopBtn').hidden = !(platform.isApp && platform.state.canBuy && !platform.state.noAds);
 }
 $('chars').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; charIdx = +b.dataset.c; store.set('char', charIdx); G.setChar(charIdx); renderMenu(); });
 $('worlds').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; selWorld = +b.dataset.w; const first = GROUPS[selWorld].from; if (unlocked(first)) { selLevel = first; store.set('sel', selLevel); G.menu(selLevel); } renderMenu(); });
 $('lvls').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; selLevel = +b.dataset.l; store.set('sel', selLevel); G.menu(selLevel); renderMenu(); });
 $('qual').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; quality = +b.dataset.q; store.set('q', quality); G.setQuality(quality); renderMenu(); });
-function show(id) { for (const o of ['menu', 'result', 'pause', 'board', 'lobby', 'raceRes']) $(o).hidden = o !== id; }
+const OVS = ['menu', 'levels', 'settings', 'shop', 'legal', 'confirm', 'onb', 'result', 'pause', 'board', 'lobby', 'raceRes'];
+let cur = null; const stack = [];
+function show(id) { cur = id; stack.length = 0; for (const o of OVS) $(o).hidden = o !== id; platform.banner(id === 'menu' || id === 'levels'); }
+// Üst katman: altındaki ekranı hatırlar, kapatınca ona döner.
+function push(id) { stack.push(cur); cur = id; for (const o of OVS) $(o).hidden = o !== id; platform.banner(false); }
+function pop() { const prev = stack.length ? stack.pop() : 'menu'; cur = prev; for (const o of OVS) $(o).hidden = o !== prev; platform.banner(prev === 'menu' || prev === 'levels'); if (prev === 'menu') renderMenu(); }
 function startPlay(i) {
-  MODE = 'level'; selLevel = i; store.set('sel', i); G.setGhost(HOST ? hostGhost : (ghostOn ? ghosts[i] : null)); G.play(i);
+  MODE = 'level'; selLevel = i; store.set('sel', i); G.setGhost(ghostOn ? ghosts[i] : null); G.play(i);
   show(null); $('hud').hidden = false; $('touch').hidden = !coarse; $('tip').hidden = false;
-  $('lvlName').textContent = (i + 1) + ' · ' + LEVELS[i].name; const b = HOST ? hostBest : best[i]; $('pb').textContent = b != null ? 'Rekor ' + fmt(b) : ''; $('pb').hidden = b == null;
+  $('lvlName').textContent = (i + 1) + ' · ' + LEVELS[i].name; const b = best[i]; $('pb').textContent = b != null ? 'Rekor ' + fmt(b) : ''; $('pb').hidden = b == null;
 }
 function toMenu() { MODE = 'level'; $('hud').hidden = true; $('touch').hidden = true; $('tip').hidden = true; G.menu(selLevel); renderMenu(); show('menu'); }
 $('play').onclick = () => { G.ac(); startPlay(selLevel); };
-function openPause() { if (RACE.on) { if (!document.hidden) raceMenu(); return; } if (G.mode !== 'play' || G.finished || G.paused) return; G.pause(true); if (HOST) { post({ type: 'pause' }); return; } $('pInfo').textContent = `${G.li + 1} · ${G.L.name} — ${fmt(G.runT)} sn, ${G.deaths} düşüş`; $('pGhost').textContent = 'Hayalet: ' + (ghostOn ? 'açık' : 'kapalı'); show('pause'); }
+$('levelsBtn').onclick = () => { renderMenu(); show('levels'); };
+$('lvBack').onclick = () => show('menu');
+$('lvPlay').onclick = () => { G.ac(); startPlay(selLevel); };
+function openPause() { if (RACE.on) { if (!document.hidden) raceMenu(); return; } if (G.mode !== 'play' || G.finished || G.paused) return; G.pause(true); $('pSkipRow').hidden = !(MODE === 'level' && G.deaths >= 8 && G.li < 29 && !unlocked(G.li + 1) && platform.rewardedAvailable()); $('pInfo').textContent = `${G.li + 1} · ${G.L.name} · ${fmt(G.runT)} sn, ${G.deaths} düşüş`; $('pGhost').textContent = 'Hayalet: ' + (ghostOn ? 'açık' : 'kapalı'); show('pause'); }
 const resume = () => { show(null); G.pause(false); };
 $('hudBtn').onclick = openPause; $('pResume').onclick = resume;
 $('pRestart').onclick = () => { show(null); if (MODE !== 'level') { startMode(MODE); return; } G.setGhost(ghostOn ? ghosts[G.li] : null); G.restart(); };
 $('pGhost').onclick = () => { ghostOn = !ghostOn; store.set('ghost', ghostOn); $('pGhost').textContent = 'Hayalet: ' + (ghostOn ? 'açık' : 'kapalı'); };
 $('pMenu').onclick = toMenu; $('rMenu').onclick = toMenu;
 $('rAgain').onclick = () => { show(null); if (MODE !== 'level') { startMode(MODE); return; } G.setGhost(ghostOn ? ghosts[G.li] : null); G.restart(); };
-$('rNext').onclick = () => { if (MODE !== 'level') { toMenu(); return; } if (G.li + 1 < LEVELS.length) startPlay(G.li + 1); else toMenu(); };
+$('rNext').onclick = async () => { if (MODE !== 'level') { toMenu(); return; } const n = G.li + 1; await platform.betweenLevels(); if (n < LEVELS.length) startPlay(n); else toMenu(); };
+$('pSet').onclick = () => openSettings();
+$('pSkip').onclick = async () => { const i = G.li; const ok = await platform.rewarded('skip_level'); if (!ok) { toast('Reklam şu an hazır değil'); return; } skipped[i] = 1; store.set('skip', skipped); toast('Bölüm atlandı. Sonra dönüp madalyasını alabilirsin.'); startPlay(i + 1); };
 let lastShare = '';
-$('rCopy').onclick = async () => { try { await navigator.clipboard.writeText(lastShare); toast('Kopyalandı. Arkadaşına meydan oku!'); } catch { toast('Kopyalanamadı'); } };
+$('rCopy').onclick = async () => { const r = await platform.share(lastShare + (CONFIG.siteUrl ? ' ' + CONFIG.siteUrl : '')); if (r === 'copied') toast('Kopyalandı. Arkadaşına meydan oku!'); else if (r === false) toast('Paylaşılamadı'); };
 
 function onFinish(e) {
   if (RACE.on) { raceFinished(e); return; }
   if (MODE === 'daily' || e.level < 0) { dailyFinished(e); return; }
-  const i = e.level, time = e.time, prev = HOST ? hostBest : best[i], pb = prev == null || time < prev, md = medalOf(i, time);
-  if (HOST) { setTimeout(() => post({ type: 'finish', level: i, time, deaths: e.deaths, medal: md, pb, ghost: pb ? e.ghost : null }), 1400); return; }
+  const i = e.level, time = e.time, prev = best[i], pb = prev == null || time < prev, md = medalOf(i, time);
+  if (skipped[i]) { delete skipped[i]; store.set('skip', skipped); }
   if (pb) { best[i] = time; store.set('best', best); ghosts[i] = e.ghost; store.set('ghosts', ghosts); submit(); }
   setTimeout(() => {
-    show('result'); const L = LEVELS[i];
+    show('result'); $('rReviveRow').hidden = true; $('rAgain').textContent = 'Tekrar dene'; const L = LEVELS[i];
     $('rTitle').textContent = `${i + 1} · ${L.name} tamam`; $('rTime').textContent = fmt(time) + ' sn';
     $('rMedal').innerHTML = `<i style="background:${MED[md][1]};${md === 3 ? 'border:2px dashed var(--mut)' : ''}"></i>${MED[md][0]}`;
     $('rPb').textContent = pb ? (prev == null ? 'İlk bitiriş!' : 'Yeni rekor! ' + fmt(prev - time) + ' sn daha hızlı') : 'Rekorun ' + fmt(prev) + ' sn · ' + fmt(time - prev) + ' sn geridesin';
@@ -98,7 +112,7 @@ function onFinish(e) {
 
 // ───────── girdi
 addEventListener('keydown', e => {
-  if (G.mode !== 'play' || G.paused) { if (e.code === 'Escape' && !$('pause').hidden) resume(); if (e.code === 'Enter' && !$('result').hidden) $('rNext').click(); return; }
+  if (G.mode !== 'play' || G.paused) { if (e.code === 'Escape') KP.back(); if (e.code === 'Enter' && !$('result').hidden) $('rNext').click(); return; }
   G.input.keys[e.code] = true;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   if (e.code === 'Space' && !e.repeat) G.jumpPress();
@@ -188,22 +202,22 @@ $('bClose').onclick = () => show('menu');
 
 // ───────── Modlar: Günün Parkuru ve Sonsuz Koşu
 let MODE = 'level';
-const ENDLESS = { max: 0, over: false };
+const ENDLESS = { max: 0, over: false, lives: 3, revived: false };
 let dailyBest = store.get('daily', null), endlessBest = store.get('endless', 0), dailyBoard = [], endlessBoard = [];
 function startMode(kind) {
   MODE = kind; G.setGhost(null); show(null);
   const L = kind === 'daily' ? makeDaily() : makeEndless(Date.now());
-  if (kind === 'endless') { ENDLESS.max = 0; ENDLESS.over = false; }
+  if (kind === 'endless') { ENDLESS.max = 0; ENDLESS.over = false; ENDLESS.lives = 3; ENDLESS.revived = false; }
   G.play(L); $('hud').hidden = false; $('touch').hidden = !coarse; $('tip').hidden = false;
   $('lvlName').textContent = L.name + (kind === 'daily' ? ' · ' + L.len + ' m' : '');
   const today = dailyBest && dailyBest.d === dayKey() ? dailyBest.t : null;
   $('pb').textContent = kind === 'daily' ? (today != null ? 'Bugünkü rekor ' + fmt(today) : '') : endlessBest ? 'Rekor ' + endlessBest + ' m' : ''; $('pb').hidden = !$('pb').textContent;
 }
 function onEndlessDeath(n) {
-  if (n < 3 || ENDLESS.over) return; ENDLESS.over = true; G.pause(true);
+  if (n < ENDLESS.lives || ENDLESS.over) return; ENDLESS.over = true; G.pause(true);
   const dist = Math.floor(ENDLESS.max), pb = dist > endlessBest; if (pb) { endlessBest = dist; store.set('endless', dist); }
   if (db && me && writeOk && pb) db.doc('endless/' + me).set({ m: dist, c: charIdx, at: Date.now() }).catch(() => {});
-  setTimeout(() => modeResult('Sonsuz Koşu bitti', dist + ' m', pb ? 'Yeni rekor!' : 'Rekorun ' + endlessBest + ' m', `Süre ${fmt(G.runT)} sn · 3 can kullanıldı`,
+  setTimeout(() => modeResult('Sonsuz Koşu bitti', dist + ' m', pb ? 'Yeni rekor!' : 'Rekorun ' + endlessBest + ' m', `Süre ${fmt(G.runT)} sn · ${ENDLESS.lives} can kullanıldı`,
     `Kasaba Parkuru · Sonsuz Koşu: ${dist} metre gittim. Geçebilir misin?`, rankIn(sortedEndless())), 900);
 }
 function dailyFinished(e) {
@@ -215,6 +229,7 @@ function dailyFinished(e) {
 function modeResult(title, big, pbText, goals, share, rank) {
   show('result'); $('rTitle').textContent = title; $('rTime').textContent = big; $('rMedal').innerHTML = ''; $('rPb').textContent = pbText;
   $('rDeaths').textContent = G.deaths; $('rBest').textContent = MODE === 'endless' ? endlessBest + ' m' : fmt(dailyBest.t) + ' sn'; $('rRank').textContent = rank || '–';
+  $('rReviveRow').hidden = !(MODE === 'endless' && !ENDLESS.revived && platform.rewardedAvailable());
   $('rGoals').textContent = goals; $('rNext').textContent = 'Menüye dön'; $('rAgain').textContent = MODE === 'endless' ? 'Yeni koşu' : 'Tekrar dene'; lastShare = share;
 }
 const sortedDaily = () => dailyBoard.filter(r => r.d === dayKey() && +r.t > 0).sort((a, b) => a.t - b.t);
@@ -375,14 +390,101 @@ $('lbLeave').onclick = leaveLobby;
 $('rrLobby').onclick = () => { if (!RACE.done) { RACE.done = true; sendKp({ v: 2, st: 'done', ch: charIdx, rid: RACE.rid, ft: 0 }); } G.setRemotes([]); RACE.on = false; enterLobby(); };
 $('rrBack').onclick = () => { if (RACE.done) return; show(null); };
 
-// ───────── Flutter köprüsü
-window.KP = {
-  start(o) { o = typeof o === 'string' ? JSON.parse(o) : o; if (o.char != null) { charIdx = o.char; G.setChar(charIdx); } if (o.quality != null && o.quality !== quality) { quality = o.quality; G.setQuality(quality); }
-    hostGhost = o.ghost || null; hostBest = o.best ?? null; G.ac(); startPlay(o.level | 0); },
-  pause() { G.pause(true); }, resume() { G.pause(false); }, restart() { G.setGhost(hostGhost); G.restart(); },
-  menu(i) { $('hud').hidden = true; $('touch').hidden = true; G.menu(i ?? selLevel); },
-  setChar(i) { charIdx = i; G.setChar(i); }, setQuality(q) { quality = q; G.setQuality(q); },
-  levels() { return JSON.stringify(LEVELS.map((L, i) => ({ i, name: L.name, w: L.w, medals: L.medals, brain: !!L.brain }))); },
+// ───────── Sonsuz Koşu: ödüllü reklamla bir can daha
+$('rRevive').onclick = async () => {
+  if (MODE !== 'endless' || ENDLESS.revived) return;
+  const ok = await platform.rewarded('extra_life');
+  if (!ok) { toast('Reklam şu an hazır değil'); return; }
+  ENDLESS.revived = true; ENDLESS.over = false; ENDLESS.lives += 1; $('rReviveRow').hidden = true;
+  show(null); G.pause(false); toast('Bir can daha! Devam et.');
 };
-if (HOST) { show(null); post({ type: 'ready', levels: LEVELS.length }); }
-else { renderMenu(); show('menu'); initDb().then(() => { subscribeRaceBoard(); subscribeModeBoards(); }); initRoom(); }
+
+// ───────── Ayarlar
+function renderSettings() {
+  const tog = (id, on) => $(id).setAttribute('aria-checked', on);
+  tog('sSnd', soundOn); tog('sHap', hapOn); tog('sGhost', ghostOn);
+  $('sName').value = store.get('name', '');
+  $('qual').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.q === quality));
+  $('sBuyRow').hidden = !platform.isApp;
+  $('sNoAds').hidden = !platform.state.canBuy || platform.state.noAds;
+  $('sAdPrefs').hidden = !platform.isApp;
+  $('sVer').textContent = 'Sürüm ' + CONFIG.version + (platform.state.noAds ? ' · Reklamsız' : '');
+}
+function openSettings() { renderSettings(); push('settings'); }
+$('setBtn').onclick = openSettings;
+$('setBack').onclick = pop;
+$('sSnd').onclick = () => { soundOn = !soundOn; store.set('snd', soundOn); G.setSound(soundOn); renderSettings(); };
+$('sHap').onclick = () => { hapOn = !hapOn; store.set('hap', hapOn); renderSettings(); if (hapOn) platform.haptic('light'); };
+$('sGhost').onclick = () => { ghostOn = !ghostOn; store.set('ghost', ghostOn); renderSettings(); };
+$('sName').onchange = e => { const v = e.target.value.trim().slice(0, 16); store.set('name', v); toast(v ? 'Adın kaydedildi' : 'Ad temizlendi'); };
+$('sNoAds').onclick = () => openShop();
+$('sRestore').onclick = () => restorePurchases();
+$('sAdPrefs').onclick = () => platform.privacyOptions();
+$('sPrivacy').onclick = () => openLegal('privacy');
+$('sTerms').onclick = () => openLegal('terms');
+$('sDelete').onclick = () => ask('Verilerini sil', 'Rekorların, hayalet koşuların ve ayarların bu cihazdan silinecek. Bu işlem geri alınamaz.', 'Sil', async () => {
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith('kp2_')) localStorage.removeItem(k); } catch {}
+  await platform.deleteData(); location.reload();
+});
+
+// ───────── Mağaza (yalnız uygulamada)
+function openShop() {
+  $('shopBuy').textContent = platform.state.price ? 'Reklamları kaldır · ' + platform.state.price : 'Reklamları kaldır';
+  $('shopBuy').disabled = !platform.state.canBuy; push('shop');
+}
+$('shopBtn').onclick = openShop;
+$('shopClose').onclick = pop;
+$('shopBuy').onclick = async () => {
+  $('shopBuy').disabled = true; const r = await platform.buyNoAds(); $('shopBuy').disabled = false;
+  if (r && r.ok) { toast('Teşekkürler! Reklamlar kaldırıldı.'); pop(); renderMenu(); }
+  else if (!(r && r.cancelled)) toast('Satın alma tamamlanamadı. Sonra yeniden dene.');
+};
+async function restorePurchases() { const r = await platform.restore(); toast(r && r.noAds ? 'Satın alımın geri yüklendi' : 'Geri yüklenecek satın alım bulunamadı'); renderSettings(); renderMenu(); }
+$('shopRestore').onclick = () => restorePurchases();
+$('shopTerms').onclick = () => openLegal('terms');
+$('shopPrivacy').onclick = () => openLegal('privacy');
+platform.onState(() => { if (!$('menu').hidden) renderMenu(); if (!$('settings').hidden) renderSettings(); });
+
+// ───────── Yasal metinler ve onay
+function openLegal(kind) { $('legalTitle').textContent = kind === 'privacy' ? 'Gizlilik politikası' : 'Kullanım şartları'; $('legalBody').innerHTML = (kind === 'privacy' ? PRIVACY : TERMS)(CONFIG); $('legalBody').scrollTop = 0; push('legal'); }
+$('legalBack').onclick = pop;
+let cfFn = null;
+function ask(title, text, yes, fn) { $('cfTitle').textContent = title; $('cfText').textContent = text; $('cfYes').textContent = yes; cfFn = fn; push('confirm'); }
+$('cfYes').onclick = () => { const f = cfFn; cfFn = null; pop(); if (f) f(); };
+$('cfNo').onclick = () => { cfFn = null; pop(); };
+
+// ───────── İlk açılış tanıtımı
+const ONB = [
+  ['Koş, zıpla, uç', 'Kırk bir bölüm, üç dünya ve uzun parkurlar. Her bölümde altın madalya için bir süre hedefi var.',
+    '<svg viewBox="0 0 180 140" class="art"><rect x="10" y="100" width="50" height="14" rx="4" fill="#4ade80"/><rect x="80" y="78" width="40" height="14" rx="4" fill="#f97316"/><rect x="138" y="56" width="34" height="14" rx="4" fill="#60a5fa"/><path d="M40 92 Q70 40 98 70" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="6 7" stroke-linecap="round"/><circle cx="40" cy="86" r="10" fill="#ffc83d"/></svg>'],
+  ['Kafanı da kullan', 'Bazı bölümler bulmaca gibi: anahtarı topla, lambaları doğru sırayla yak, gizli yolu bul.',
+    '<svg viewBox="0 0 180 140" class="art"><circle cx="50" cy="70" r="16" fill="#facc15"/><circle cx="90" cy="70" r="16" fill="#334155"/><circle cx="130" cy="70" r="16" fill="#facc15"/><text x="50" y="76" font-size="16" text-anchor="middle" font-weight="800" fill="#1e293b">1</text><text x="130" y="76" font-size="16" text-anchor="middle" font-weight="800" fill="#1e293b">2</text><text x="90" y="76" font-size="16" text-anchor="middle" font-weight="800" fill="#94a3b8">?</text></svg>'],
+  ['Arkadaşlarınla yarış', 'Günün Parkuru herkese aynı. Online yarışta ilk bitiren kazanır ve sıralamaya yazılır.',
+    '<svg viewBox="0 0 180 140" class="art"><rect x="70" y="40" width="40" height="70" rx="6" fill="#ffc83d"/><rect x="24" y="64" width="40" height="46" rx="6" fill="#cbd5e1"/><rect x="116" y="80" width="40" height="30" rx="6" fill="#d97706"/><text x="90" y="80" font-size="26" text-anchor="middle" font-weight="900" fill="#1e293b">1</text></svg>'],
+];
+let onbI = 0;
+function renderOnb() { const [h, p, art] = ONB[onbI]; $('onbSc').innerHTML = `<div>${art}<h2>${h}</h2><p class="sub">${p}</p></div>`; $('onbDots').innerHTML = ONB.map((_, i) => `<i class="${i === onbI ? 'on' : ''}"></i>`).join(''); $('onbNext').textContent = onbI === ONB.length - 1 ? 'Başla' : 'Devam'; }
+function endOnb() { store.set('onb', 1); renderMenu(); show('menu'); }
+$('onbNext').onclick = () => { if (onbI < ONB.length - 1) { onbI++; renderOnb(); } else endOnb(); };
+$('onbSkip').onclick = endOnb;
+
+// ───────── Geri tuşu (Android) ve Esc: açık katmanı kapatır. Ana menüdeyse false döner, kabuk uygulamadan çıkar.
+const KP = window.KP = {
+  back() {
+    if (['settings', 'shop', 'legal', 'confirm'].includes(cur)) { if (cur === 'confirm') cfFn = null; pop(); return true; }
+    if (cur === 'levels' || cur === 'board') { show('menu'); return true; }
+    if (cur === 'onb') { endOnb(); return true; }
+    if (cur === 'lobby') { leaveLobby(); return true; }
+    if (cur === 'pause') { resume(); return true; }
+    if (cur === 'result') { toMenu(); return true; }
+    if (cur === 'raceRes') { if (!RACE.done) show(null); return true; }
+    if (G.mode === 'play' && cur == null) { openPause(); return true; }
+    return false;
+  },
+};
+
+// ───────── açılış
+platform.init();
+renderMenu();
+if (!store.get('onb', 0)) { renderOnb(); show('onb'); } else show('menu');
+initDb().then(() => { subscribeRaceBoard(); subscribeModeBoards(); }); initRoom();
