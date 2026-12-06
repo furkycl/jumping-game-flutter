@@ -99,9 +99,10 @@ void main() {
       await bridge.handle(jsonEncode({'id': 1, 'type': 'buyNoAds'}));
       expect(ads.off, isTrue);
       expect(ads.banner, isFalse);
+      expect(js.last, contains('"noAds":true'));
       await bridge.handle(jsonEncode({'id': 2, 'type': 'interstitial'}));
       expect(ads.interstitials, 0);
-      expect(js.last, contains('"noAds":true'));
+      expect(js.last, contains('resolve(2, true)'));
     });
 
     test('bozuk mesaj yok sayılır', () async {
