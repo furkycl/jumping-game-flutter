@@ -7,7 +7,7 @@ Durum: **Faz 3 — proje iskeleti ve CI** devam ediyor.
 - [x] Repo bağlandı, playbook kopyalandı, CI kuruldu
 
 ## Sıradaki
-- [ ] android/ ve ios/ klasörlerini CI üzerinden üret, paket kimliğini ayarla
+- [x] android/ ve ios/ klasörlerini CI üzerinden üret, paket kimliğini ayarla (`com.furkycl.kasabaparkuru`)
 - [ ] Simge ve açılış ekranı
 - [ ] Türkçe/İngilizce yerelleştirme (Flutter + oyun metinleri)
 - [ ] Firebase: anonim giriş, Firestore skor tabloları, Realtime Database online yarış
