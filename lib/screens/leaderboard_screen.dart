@@ -29,7 +29,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         ]),
         const SizedBox(height: 10),
         DropdownButtonFormField<int>(
-          value: _scope.level,
+          initialValue: _scope.level,
           isExpanded: true,
           decoration: const InputDecoration(labelText: 'Tek bölüm', border: OutlineInputBorder()),
           items: [for (final l in kLevels) DropdownMenuItem(value: l.index, child: Text('${l.index + 1}. ${l.name}'))],

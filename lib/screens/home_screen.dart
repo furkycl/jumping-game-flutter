@@ -31,7 +31,7 @@ class HomeScreen extends StatelessWidget {
                     _PlayerChip(name: s.active.name),
                   ]),
                   const SizedBox(height: 6),
-                  Text('Üç dünya, otuz bölüm ve altı uzun parkur. Altın madalyayı kap, hayaletini geç, arkadaşlarını tabloda geç.',
+                  const Text('Üç dünya, otuz bölüm ve altı uzun parkur. Altın madalyayı kap, hayaletini geç, arkadaşlarını tabloda geç.',
                       style: const TextStyle(color: kMuted, fontSize: 15)),
                   const SizedBox(height: 22),
                   const Text('Karakter', style: TextStyle(color: kMuted, fontWeight: FontWeight.w600)),

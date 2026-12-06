@@ -14,3 +14,4 @@ Her kararın nedeni burada. Değiştirmek istediğin satırı söylemen yeterli.
 | 2026-12-06 | Hesap: Firebase anonim giriş, oyuncu adı serbest | Giriş duvarı yok; Sign in with Apple zorunluluğu doğmaz. "Verilerimi sil" ayarı yine de var. |
 | 2026-12-06 | Satın alma altyapısı: RevenueCat (`purchases_flutter`) | Playbook önerisi; iOS ve Android'de tek entitlement (`no_ads`). |
 | 2026-12-06 | Git akışı: her iş ayrı dalda, PR açılır, CI yeşilse main'e birleştirilir | Kullanıcı isteği; bozuk kod main'e girmez. |
+| 2026-12-07 | CI'da `flutter analyze --no-fatal-infos` | Flutter 3.50'de `material.dart` içe aktarması `material_ui` paketine taşınıyor (yalnız bilgi notu). Hatalar ve uyarılar yine CI'ı kırar; taşıma ayrı bir PR'da yapılacak. |

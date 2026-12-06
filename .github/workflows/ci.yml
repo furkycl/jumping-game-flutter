@@ -40,5 +40,6 @@ jobs:
           cache: true
       - run: flutter --version
       - run: flutter pub get
-      - run: flutter analyze
+      - name: flutter analyze (bilgi notları uyarı sayılmaz)
+        run: flutter analyze --no-fatal-infos
       - run: flutter test
