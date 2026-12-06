@@ -1,0 +1,37 @@
+# Flutter / Dart
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+*.iml
+.idea/
+.vscode/
+.DS_Store
+
+# Oyun derleme çıktıları
+game/node_modules/
+game/dist/
+
+# Gizli bilgiler: asla commit etme
+*.jks
+*.keystore
+key.properties
+*.p8
+*.p12
+*.mobileprovision
+.env
+.env.*
+service-account*.json
+android/app/upload-keystore*
+
+# iOS / Android üretilen dosyalar
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/Generated.xcconfig
+ios/Flutter/flutter_export_environment.sh
+android/.gradle/
+android/local.properties
+android/app/release/
