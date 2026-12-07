@@ -1,1 +1,4 @@
 #include "Generated.xcconfig"
+
+// AdMob uygulama kimliği. Yayından önce Release için kendi kimliğinle değiştir.
+ADMOB_APP_ID=ca-app-pub-3940256099942544~1458002511

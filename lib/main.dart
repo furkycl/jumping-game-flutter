@@ -1,13 +1,18 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import 'bridge.dart';
 import 'local_server.dart';
+import 'services/admob_service.dart';
 import 'services/ads_service.dart';
 import 'services/purchases_service.dart';
+import 'services/revenuecat_service.dart';
 
 const kBg = Color(0xFF0B0F16);
 
@@ -17,7 +22,10 @@ Future<void> main() async {
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   final server = LocalGameServer();
   await server.start();
-  runApp(KasabaApp(server: server, ads: NoAdsService(), purchases: NoPurchasesService()));
+    // Reklamlar yalnız iOS ve Android'de; satın alma, RevenueCat anahtarı verilmişse açılır.
+  final AdsService ads = (Platform.isAndroid || Platform.isIOS) ? AdMobService() : NoAdsService();
+  final PurchasesService purchases = RevenueCatService.configured ? RevenueCatService() : NoPurchasesService();
+  runApp(KasabaApp(server: server, ads: ads, purchases: purchases));
 }
 
 class KasabaApp extends StatelessWidget {
@@ -86,8 +94,9 @@ class _GameShellState extends State<GameShell> with WidgetsBindingObserver {
   }
 
   Future<void> _boot() async {
+    unawaited(_web.loadRequest(widget.server.url));
     await Future.wait([widget.ads.init(), widget.purchases.init()]);
-    await _web.loadRequest(widget.server.url);
+    await _bridge.pushState();
   }
 
   void _haptic(String kind) {
@@ -102,11 +111,15 @@ class _GameShellState extends State<GameShell> with WidgetsBindingObserver {
   }
 
   Future<void> _share(String text) async {
-    await Clipboard.setData(ClipboardData(text: text));
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Sonuç kopyalandı. Arkadaşına gönder!'), duration: Duration(seconds: 2)),
-    );
+    try {
+      await SharePlus.instance.share(ShareParams(text: text));
+    } catch (_) {
+      await Clipboard.setData(ClipboardData(text: text));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sonuç kopyalandı. Arkadaşına gönder!'), duration: Duration(seconds: 2)),
+      );
+    }
   }
 
   @override
@@ -143,6 +156,27 @@ class _GameShellState extends State<GameShell> with WidgetsBindingObserver {
           children: [
             Positioned.fill(child: WebViewWidget(controller: _web)),
             if (!_loaded) const ColoredBox(color: kBg, child: Center(child: CircularProgressIndicator())),
+            if (widget.ads is AdMobService)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: SafeArea(
+                  top: false,
+                  child: ValueListenableBuilder<BannerAd?>(
+                    valueListenable: (widget.ads as AdMobService).banner,
+                    builder: (context, ad, _) => ad == null
+                        ? const SizedBox.shrink()
+                        : Center(
+                            child: SizedBox(
+                              width: ad.size.width.toDouble(),
+                              height: ad.size.height.toDouble(),
+                              child: AdWidget(ad: ad),
+                            ),
+                          ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
