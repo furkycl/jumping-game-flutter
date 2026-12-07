@@ -1,0 +1,44 @@
+rules_version = '2';
+// Skor tabloları herkese açık okunur; her oyuncu yalnız kendi kaydını yazar ya da siler.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function own(uid) { return signedIn() && request.auth.uid == uid; }
+    function small() { return request.resource.size() <= 64; }
+
+    match /scores2/{uid} {
+      allow read: if true;
+      allow delete: if own(uid);
+      allow create, update: if own(uid) && small()
+        && request.resource.data.b is map && request.resource.data.b.size() <= 64
+        && request.resource.data.n is int && request.resource.data.n >= 0 && request.resource.data.n <= 30
+        && request.resource.data.c is int;
+    }
+    match /daily/{uid} {
+      allow read: if true;
+      allow delete: if own(uid);
+      allow create, update: if own(uid) && small()
+        && request.resource.data.d is string && request.resource.data.d.size() <= 12
+        && request.resource.data.t is number && request.resource.data.t > 5;
+    }
+    match /endless/{uid} {
+      allow read: if true;
+      allow delete: if own(uid);
+      allow create, update: if own(uid) && small()
+        && request.resource.data.m is int && request.resource.data.m >= 0 && request.resource.data.m < 100000;
+    }
+    match /race/{uid} {
+      allow read: if true;
+      allow delete: if own(uid);
+      allow create, update: if own(uid) && small()
+        && request.resource.data.w is int && request.resource.data.r is int
+        && request.resource.data.w <= request.resource.data.r
+        && request.resource.data.r <= (resource == null ? 1 : resource.data.r + 1);
+    }
+    match /profiles/{uid} {
+      allow read: if true;
+      allow delete: if own(uid);
+      allow create, update: if own(uid) && request.resource.data.name is string && request.resource.data.name.size() <= 16;
+    }
+  }
+}
