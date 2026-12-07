@@ -1,0 +1,1 @@
+parkour,runner,platformer,obby,jump,3d,race,online,puzzle,obstacle,course,speedrun,leaderboard
