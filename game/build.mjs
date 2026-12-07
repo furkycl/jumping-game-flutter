@@ -16,10 +16,12 @@ console.log('dist/kpfb.js', (fs.statSync('dist/kpfb.js').size / 1024).toFixed(0)
 
 // 3) Web sitesi (Firebase Hosting): oyun, SDK, yasal sayfalar, ads.txt
 const { CONFIG } = await import('./src/config.js');
-const { PRIVACY, TERMS } = await import('./src/legal.js');
-const page = (title, body) => `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Kasaba Parkuru</title>
+globalThis.__TEST__ = false; globalThis.localStorage = { getItem: () => '"tr"' };
+const { PRIVACY_TR, PRIVACY_EN, TERMS_TR, TERMS_EN } = await import('./src/legal.js');
+const page = (title, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Town Parkour / Kasaba Parkuru</title>
 <style>body{font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;color:#1f2937}h1{font-size:28px}h3{margin-top:24px}a{color:#c2410c}</style></head>
-<body><p><a href="/">← Oyuna dön</a></p><h1>${title}</h1>${body(CONFIG)}</body></html>`;
+<body><p><a href="/">← Play</a> · <a href="#tr">Türkçe</a></p>${body}</body></html>`;
+const both = (en, enT, tr, trT) => `<h1>${enT}</h1>${en(CONFIG)}<hr id="tr"><h1 lang="tr">${trT}</h1><div lang="tr">${tr(CONFIG)}</div>`;
 const SEO = `<meta name="description" content="Gerçekçi 3B parkur oyunu: 30 bölüm, uzun parkurlar, Günün Parkuru, Sonsuz Koşu ve online yarış. Tarayıcıda ücretsiz oyna.">
 <meta name="theme-color" content="#0B0F16"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta property="og:title" content="Kasaba Parkuru"><meta property="og:description" content="Koş, zıpla, yarış. Tarayıcıda ücretsiz 3B parkur oyunu."><meta property="og:image" content="/icon-512.png">`;
@@ -30,8 +32,8 @@ fs.writeFileSync('dist/web/manifest.webmanifest', JSON.stringify({
   icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }],
 }, null, 2));
 fs.copyFileSync('dist/kpfb.js', 'dist/web/kpfb.js');
-fs.writeFileSync('dist/web/privacy.html', page('Gizlilik politikası', PRIVACY));
-fs.writeFileSync('dist/web/terms.html', page('Kullanım şartları', TERMS));
+fs.writeFileSync('dist/web/privacy.html', page('Privacy policy', both(PRIVACY_EN, 'Privacy policy', PRIVACY_TR, 'Gizlilik politikası')));
+fs.writeFileSync('dist/web/terms.html', page('Terms of use', both(TERMS_EN, 'Terms of use', TERMS_TR, 'Kullanım şartları')));
 const pub = (CONFIG.adsenseClient || '').replace(/^ca-/, '');
 fs.writeFileSync('dist/web/ads.txt', pub ? `google.com, ${pub}, DIRECT, f08c47fec0942fa0\n` : '# AdSense yayıncı kimliği config.js içine girilince burası dolar.\n');
 // app-ads.txt: mağazalar ve AdMob, geliştirici web sitesinde bu dosyayı arar

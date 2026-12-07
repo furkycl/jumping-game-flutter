@@ -1,0 +1,28 @@
+name: iOS derlemesi (imzasız)
+
+# iOS projesi (Xcode ayarları, yerelleştirme, eklentiler) derleniyor mu diye kontrol eder.
+# macOS dakikaları pahalı olduğu için yalnız ios/ ya da bağımlılıklar değişince ve elle çalışır.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['ios/**', 'pubspec.yaml', '.github/workflows/ios-build.yml']
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: iOS derle (imzasız, release)
+        run: flutter build ios --release --no-codesign
+      - name: Yerelleştirme dosyaları pakette mi
+        run: |
+          APP=build/ios/iphoneos/Runner.app
+          test -f "$APP/en.lproj/InfoPlist.strings" && test -f "$APP/tr.lproj/InfoPlist.strings"
+          /usr/libexec/PlistBuddy -c "Print :GADApplicationIdentifier" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist"

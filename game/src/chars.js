@@ -1,4 +1,5 @@
 // Gerçek oranlı insansı karakterler: dirsek, diz, bilek, omurga ve boyun eklemleri
+import { _t, _tf } from './i18n.js';
 import * as THREE from 'three';
 import { tex } from './textures.js';
 
@@ -120,7 +121,7 @@ function knight() {
   const sw = G('sword', [-0.15, -0.02, 0.02]); sw.rotation.set(0.25, 0, -0.18); j.hips.add(sw);
   sw.add(M(limbGeo(0.6, 0.03, 0.022), leather, [0, 0, 0])); sw.add(M(new THREE.BoxGeometry(0.16, 0.02, 0.03), gold, [0, 0.02, 0]));
   sw.add(M(limbGeo(0.11, 0.014, 0.014, 8), leather, [0, 0.13, 0])); sw.add(M(S(0.022), gold, [0, 0.14, 0]));
-  return { root, j, ad: 'Şövalye', not: 'Ağır zırhlı, sağlam adımlı.' };
+  return { root, j, ad: _t("Şövalye"), not: _t("Ağır zırhlı, sağlam adımlı.") };
 }
 
 // ───────── 2. Android ─────────
@@ -140,7 +141,7 @@ function android() {
   for (const sx of [1, -1]) h.add(M(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 20), joint, [0.1 * sx, 0.12, 0], [0, 0, PI / 2]));
   h.add(M(new THREE.CylinderGeometry(0.004, 0.004, 0.08, 6), joint, [0.06, 0.25, -0.02], [0, 0, -0.2]));
   h.add(M(S(0.01), accent, [0.068, 0.29, -0.02]));
-  return { root, j, ad: 'Android', not: 'Hafif ve çevik; LED gözlü.' };
+  return { root, j, ad: 'Android', not: _t("Hafif ve çevik; LED gözlü.") };
 }
 
 // ───────── 3. Parkurcu ─────────
@@ -159,7 +160,7 @@ function runner() {
   // sırt çantası
   const bp = G('pack', [0, 0.12, -0.13]); j.chest.add(bp);
   bp.add(M(new THREE.CapsuleGeometry(0.075, 0.12, 6, 12), std(0x2c4a3a, { r: 0.85, fabric: true }), [0, 0, 0], [0, 0, 0], [1.2, 1, 0.6]));
-  return { root, j, ad: 'Parkurcu', not: 'Sokak koşucusu; atletik ve hızlı.' };
+  return { root, j, ad: _t('Parkurcu'), not: _t("Sokak koşucusu; atletik ve hızlı.") };
 }
 
 // ───────── 4. Büyücü ─────────
@@ -187,7 +188,7 @@ function wizard() {
   st.add(M(limbGeo(1.3, 0.016, 0.02, 10), wood, [0, 0.55, 0]));
   st.add(M(S(0.035), std(0x8ff6ff, { e: 0x26d9ff, ei: 2.5, r: 0.1 }), [0, 0.6, 0]));
   st.add(M(new THREE.TorusGeometry(0.045, 0.008, 6, 20), trim, [0, 0.6, 0]));
-  return { root, j, ad: 'Büyücü', not: 'Bilge ve sakin; cübbesi rüzgârda dalgalanır.' };
+  return { root, j, ad: _t("Büyücü"), not: _t("Bilge ve sakin; cübbesi rüzgârda dalgalanır.") };
 }
 
 export function buildCharacter(i) { const c = [knight, android, runner, wizard][i](); c.name = c.root.name; return c; }

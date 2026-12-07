@@ -1,4 +1,5 @@
 // Kasaba Parkuru 2 — oyun motoru: fizik, mekanikler, görseller, kamera
+import { _t, _tf, LANG } from './i18n.js';
 import * as THREE from 'three';
 import { Env, WORLDS } from './world.js';
 import { buildCharacters, buildCharacter } from './chars.js';
@@ -73,7 +74,7 @@ export function createGame({ canvas, quality = 1, coarse = false, onEvent = () =
   function textPlane(text) {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 220; const g = c.getContext('2d');
     g.fillStyle = '#f3efe6'; g.beginPath(); g.roundRect(8, 8, 1008, 204, 30); g.fill(); g.lineWidth = 10; g.strokeStyle = '#4a3222'; g.stroke();
-    g.fillStyle = '#1d1a16'; let fs = 84; do { g.font = `700 ${fs}px system-ui, sans-serif`; fs -= 4; } while (g.measureText(text).width > 940 && fs > 30);
+    g.fillStyle = '#1d1a16'; let fs = 84; do { g.font = "700 " + fs + "px system-ui, sans-serif"; fs -= 4; } while (g.measureText(text).width > 940 && fs > 30);
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 512, 116);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     return new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.38), new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }));
@@ -85,7 +86,7 @@ export function createGame({ canvas, quality = 1, coarse = false, onEvent = () =
   const P = { p: new THREE.Vector3(), v: new THREE.Vector3(), g: false, gEnt: null, lastG: -9, jb: 0, held: false, stun: 0, padB: false, face: Math.PI, prevY: 0, platV: new THREE.Vector3(), boostT: 0, boostD: [0, 0], boostV: 0, portalCd: 0, windX: 0, turn: 0, lastFace: 0, landSlow: 0 };
   let rec = [], recT = 0, ghost = null, ghostChar = null, ghostPrev = null;
   let doorTimers = {}, cSeq = 0, solved = false, memPath = [], reveal = -1, shadowReal = 0, simonSeq = [], hubCorrect = 0, shake = 0;
-  const DEATH = ['Yerçekimi 1 – Sen 0', 'Az kalmıştı…', 'Zemin orada değildi.', 'Plan buydu, değil mi?', 'Bir daha!', 'Hayaletin gülüyor.', 'Bunu kimse görmedi.', 'Isınma turuydu.'];
+  const DEATH = [_t("Yerçekimi 1 – Sen 0"), _t("Az kalmıştı…"), _t("Zemin orada değildi."), _t("Plan buydu, değil mi?"), _t("Bir daha!"), _t("Hayaletin gülüyor."), _t("Bunu kimse görmedi."), _t("Isınma turuydu.")];
   const ev = (type, d = {}) => onEvent({ type, ...d });
 
   // toz parçacıkları
@@ -285,7 +286,7 @@ export function createGame({ canvas, quality = 1, coarse = false, onEvent = () =
   const ov = (e, x, y, z) => e.cyl ? ovCyl(e, x, y, z) : ovBox(e, x, y, z);
   let lastDeath = '';
   function die(msg) {
-    if (finished) return; lastDeath = (msg || 'düşme') + ' @' + P.p.x.toFixed(1) + ',' + P.p.y.toFixed(1) + ',' + P.p.z.toFixed(1); deaths++; SFX.die(); shake = 0.35; ev('deaths', { n: deaths }); ev('death', { n: deaths });
+    if (finished) return; lastDeath = (msg || "düşme") + ' @' + P.p.x.toFixed(1) + ',' + P.p.y.toFixed(1) + ',' + P.p.z.toFixed(1); deaths++; SFX.die(); shake = 0.35; ev('deaths', { n: deaths }); ev('death', { n: deaths });
     ev('toast', { text: msg || DEATH[Math.floor(Math.random() * DEATH.length)] }); puff(P.p, 10, 3, 0.5); resetLevel(false);
   }
   function stepEnts(dt) {
@@ -382,12 +383,12 @@ export function createGame({ canvas, quality = 1, coarse = false, onEvent = () =
     // tetikleyiciler ve tehlikeler
     for (const e of ents) {
       const s = e.s, hd = Math.hypot(p.x - s.x, p.z - s.z);
-      if (s.t === 'cp' && !e.on && hd < 1.6 && Math.abs(p.y - s.y) < 1) { for (const o of ents) if (o.s.t === 'cp') { o.on = false; o.flag.material.color.set(0x8a939e); } e.on = true; e.flag.material.color.set(0x22c55e); spawn.set(s.x, s.y + 0.02, s.z); spawnParity = parity; riseT0 = t; SFX.cp(); ev('toast', { text: 'Kontrol noktası' }); }
+      if (s.t === 'cp' && !e.on && hd < 1.6 && Math.abs(p.y - s.y) < 1) { for (const o of ents) if (o.s.t === 'cp') { o.on = false; o.flag.material.color.set(0x8a939e); } e.on = true; e.flag.material.color.set(0x22c55e); spawn.set(s.x, s.y + 0.02, s.z); spawnParity = parity; riseT0 = t; SFX.cp(); ev('toast', { text: _t("Kontrol noktası") }); }
       if (s.t === 'btn' || s.t === 'cbtn' || s.t === 'hint') { const onIt = P.g && hd < 0.85 && Math.abs(p.y - s.y) < 0.4; e.cap.position.y = onIt ? 0.07 : 0.12; if (onIt && !e.was) press(e); e.was = onIt; }
-      if (s.t === 'key' && e.m.visible && Math.hypot(p.x - s.x, p.y + 0.8 - s.y, p.z - s.z) < 1) { e.m.visible = false; hasKey = true; SFX.key(); ev('toast', { text: 'Anahtar alındı! Altın köprü açıldı.' }); for (const o of ents) if (o.s.t === 'kbr') setBridge(o, true); }
+      if (s.t === 'key' && e.m.visible && Math.hypot(p.x - s.x, p.y + 0.8 - s.y, p.z - s.z) < 1) { e.m.visible = false; hasKey = true; SFX.key(); ev('toast', { text: _t("Anahtar alındı! Altın köprü açıldı.") }); for (const o of ents) if (o.s.t === 'kbr') setBridge(o, true); }
       if (s.t === 'kill' && ovBox(e, p.x, p.y, p.z)) { die(); return; }
       if (s.t === 'portal' && P.portalCd <= 0 && hd < 0.75 && Math.abs(p.y - s.y) < 1.2) {
-        let to = s.to; if (L.hub && s.hub !== undefined && s.hub !== hubCorrect) { to = [0, 0, 1.5]; ev('toast', { text: 'Yanlış portal! Kristale bak.' }); }
+        let to = s.to; if (L.hub && s.hub !== undefined && s.hub !== hubCorrect) { to = [0, 0, 1.5]; ev('toast', { text: _t("Yanlış portal! Kristale bak.") }); }
         p.set(to[0], to[1] + 0.02, to[2]); v.set(0, 0, 0); P.portalCd = 0.8; P.g = false; SFX.portal(); camSnap = true; puff(p, 8, 2, 0.4); return; }
       if (s.t === 'sweep' && p.y < s.y1 && p.y + PH > s.y0 && P.stun <= 0) {
         for (const a of s.cross ? [e.ang, e.ang + Math.PI / 2] : [e.ang]) {
@@ -398,10 +399,10 @@ export function createGame({ canvas, quality = 1, coarse = false, onEvent = () =
             knock(vx * 7.5 + nx * 2, 6, vz * 7.5 + nz * 2); p.x += nx * (PR + 0.25 - dist); p.z += nz * (PR + 0.25 - dist); break; } } }
       if (s.t === 'pend' && P.stun <= 0) { const ps = pendState(s, t); const cy = clamp(ps.by, p.y + 0.3, p.y + PH - 0.3);
         if (Math.hypot(p.x - ps.bx, cy - ps.by, p.z - s.z) < 0.55 + PR) { const dir = Math.sign(ps.vx || (p.x - ps.bx)) || 1; knock(dir * clamp(Math.abs(ps.vx) * 1.1, 6, 12), 6.5, 0); } }
-      if (s.t === 'spike' && spikeHit(s, p.x, p.y, p.z, t)) { die('Dikenler acıtır.'); return; }
-      if (s.t === 'laser' && laserHit(s, p.x, p.y, p.z, t)) { die('Lazer seni gördü.'); return; }
+      if (s.t === 'spike' && spikeHit(s, p.x, p.y, p.z, t)) { die(_t("Dikenler acıtır.")); return; }
+      if (s.t === 'laser' && laserHit(s, p.x, p.y, p.z, t)) { die(_t("Lazer seni gördü.")); return; }
     }
-    if (L.rise) { riseY = spawn.y - L.rise.depth + Math.max(0, t - riseT0 - L.rise.delay) * L.rise.spd; if (p.y + 0.25 < riseY) { die(L.rise.water ? 'Buz gibi su!' : 'Lav seni yakaladı.'); return; } }
+    if (L.rise) { riseY = spawn.y - L.rise.depth + Math.max(0, t - riseT0 - L.rise.delay) * L.rise.spd; if (p.y + 0.25 < riseY) { die(L.rise.water ? _t("Buz gibi su!") : _t("Lav seni yakaladı.")); return; } }
     if (p.y < Math.max(L.minY, spawn.y - 14)) die();
     if (L.stream) { while (L.frontZ > p.z - 70) appendEnts(L.stream());
       if (ents.length > 260) { const keep = []; for (const e of ents) { if ((e.s.z ?? 0) > p.z + 45 && (e.s.z ?? 0) > spawn.z + 12 && e !== P.gEnt) { if (e.m) world.remove(e.m); if (e.fan) world.remove(e.fan); } else keep.push(e); } ents = keep; } }
@@ -410,13 +411,13 @@ export function createGame({ canvas, quality = 1, coarse = false, onEvent = () =
   function e_padSquash(e) { e.squash = 1; }
   function press(e) {
     const s = e.s; SFX.click();
-    if (s.t === 'btn') { for (const o of ents) if (o.s.t === 'door' && o.s.id === s.id) { o.open = true; doorTimers[s.id] = s.dur; } ev('toast', { text: 'Kapı açık! Koş!' }); }
-    if (s.t === 'hint') { reveal = 0; ev('toast', { text: 'Yolu iyi izle…' }); }
+    if (s.t === 'btn') { for (const o of ents) if (o.s.t === 'door' && o.s.id === s.id) { o.open = true; doorTimers[s.id] = s.dur; } ev('toast', { text: _t("Kapı açık! Koş!") }); }
+    if (s.t === 'hint') { reveal = 0; ev('toast', { text: _t("Yolu iyi izle…") }); }
     if (s.t === 'cbtn' && !solved) {
       const need = L.simon ? simonSeq[cSeq] : cSeq;
       if (s.k === need) { cSeq++; e.cap.material.emissiveIntensity = 1.2; setTimeout(() => { if (!solved) e.cap.material.emissiveIntensity = 0.1; }, 400); if (L.simon) SFX.lamp(s.k);
-        if (cSeq === (L.simon || 4)) { solved = true; SFX.key(); ev('toast', { text: 'Doğru sıra! Köprü açıldı.' }); for (const o of ents) if (o.s.t === 'sbr') setBridge(o, true); } }
-      else { cSeq = 0; SFX.bad(); ev('toast', { text: 'Yanlış sıra, baştan!' }); for (const o of ents) if (o.s.t === 'cbtn') o.cap.material.emissiveIntensity = 0.1; }
+        if (cSeq === (L.simon || 4)) { solved = true; SFX.key(); ev('toast', { text: _t("Doğru sıra! Köprü açıldı.") }); for (const o of ents) if (o.s.t === 'sbr') setBridge(o, true); } }
+      else { cSeq = 0; SFX.bad(); ev('toast', { text: _t("Yanlış sıra, baştan!") }); for (const o of ents) if (o.s.t === 'cbtn') o.cap.material.emissiveIntensity = 0.1; }
     }
   }
   function finish() {
@@ -517,7 +518,7 @@ export function createGame({ canvas, quality = 1, coarse = false, onEvent = () =
   const remotes = new Map();
   function nameTag(text, col) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');
-    g.font = '700 30px system-ui, sans-serif'; const w = Math.min(244, g.measureText(text).width + 28);
+    g.font = "700 30px system-ui, sans-serif"; const w = Math.min(244, g.measureText(text).width + 28);
     g.fillStyle = 'rgba(8,12,20,0.72)'; g.beginPath(); g.roundRect((256 - w) / 2, 8, w, 46, 23); g.fill();
     g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128, 32);
     const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
@@ -534,7 +535,7 @@ export function createGame({ canvas, quality = 1, coarse = false, onEvent = () =
         o = { c, ch: r.ch, pos: new THREE.Vector3(r.x, r.y, r.z), tgt: new THREE.Vector3(r.x, r.y, r.z), f: r.f || 0, g: 1, vy: 0, sp: 0, name: '' };
         scene.add(c.root); remotes.set(r.id, o);
       }
-      if (o.name !== r.name) { if (o.tag) o.c.root.remove(o.tag); o.tag = nameTag(r.name || 'Oyuncu', r.done ? '#ffc83d' : '#ffffff'); o.c.root.add(o.tag); o.name = r.name; }
+      if (o.name !== r.name) { if (o.tag) o.c.root.remove(o.tag); o.tag = nameTag(r.name || _t('Oyuncu'), r.done ? '#ffc83d' : '#ffffff'); o.c.root.add(o.tag); o.name = r.name; }
       const nt = new THREE.Vector3(+r.x || 0, +r.y || 0, +r.z || 0); o.sp = Math.min(20, nt.distanceTo(o.tgt) * 10); o.tgt.copy(nt); o.f = +r.f || 0; o.g = r.g; o.vy = +r.vy || 0; o.done = r.done;
     }
     for (const [id, o] of remotes) if (!seen.has(id)) { scene.remove(o.c.root); remotes.delete(id); }
@@ -565,11 +566,11 @@ export function createGame({ canvas, quality = 1, coarse = false, onEvent = () =
     get mode() { return mode; }, get paused() { return paused; }, get charIdx() { return charIdx; }, get ents() { return ents; }, get parity() { return parity; },
     get memPath() { return memPath; }, get shadowReal() { return shadowReal; }, get simonSeq() { return simonSeq; }, get hubCorrect() { return hubCorrect; }, get riseY() { return riseY; }, get lastDeath() { return lastDeath; },
     extraText() {
-      if (L.ents.some(s => s.t === 'key')) return hasKey ? 'Anahtar: var' : 'Anahtar: yok';
-      const dk = Object.keys(doorTimers).find(k => doorTimers[k] > 0); if (dk) return 'Kapı ' + doorTimers[dk].toFixed(1).replace('.', ',') + ' sn';
-      if (L.simon) return solved ? 'Köprü açık' : 'Sıra ' + cSeq + '/' + L.simon;
-      if (L.ents.some(s => s.t === 'cbtn')) return solved ? 'Köprü açık' : 'Sıra ' + cSeq + '/4';
-      if (L.ents.some(s => s.t === 'sw')) return parity ? 'Mavi bloklar katı' : 'Kırmızı bloklar katı';
+      if (L.ents.some(s => s.t === 'key')) return hasKey ? _t("Anahtar: var") : _t("Anahtar: yok");
+      const dk = Object.keys(doorTimers).find(k => doorTimers[k] > 0); if (dk) return _t("Kapı ") + (LANG === 'tr' ? doorTimers[dk].toFixed(1).replace('.', ',') : doorTimers[dk].toFixed(1)) + _t(" sn");
+      if (L.simon) return solved ? _t("Köprü açık") : _t("Sıra ") + cSeq + '/' + L.simon;
+      if (L.ents.some(s => s.t === 'cbtn')) return solved ? _t("Köprü açık") : _t("Sıra ") + cSeq + '/4';
+      if (L.ents.some(s => s.t === 'sw')) return parity ? _t("Mavi bloklar katı") : _t("Kırmızı bloklar katı");
       return '';
     },
   };
