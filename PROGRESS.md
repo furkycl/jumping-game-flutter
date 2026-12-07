@@ -12,17 +12,23 @@ Durum: **Faz 4: satılabilir arayüz ve platform hizmetleri** devam ediyor.
 - [x] Firebase: anonim giriş, Firestore skor tabloları ve kuralları, Realtime Database yarış odası
 - [x] Uygulama simgesi (iOS, Android, web), koyu açılış ekranı, web manifest ve paylaşım etiketleri
 - [x] İmzalı Android AAB iş akışı (elle başlatılır)
+- [x] Türkçe ve İngilizce: oyun, yasal metinler, uygulama adı, iOS izin metni; CI eksik çeviriyi yakalar
+- [x] Firebase projesi `kasaba-parkuru` (Firestore eur3, Realtime Database europe-west1, anonim giriş, kurallar yayında)
+- [x] AdMob: Android ve iOS uygulamaları, 6 reklam birimi; AdSense yayıncı kimliği
+- [x] Mağaza metinleri iki dilde (`store/`, fastlane biçimi)
 - [x] Web sitesi çıktısı (oyun, gizlilik, şartlar, ads.txt) ve elle başlatılan yayın iş akışı
 
 ## Sıradaki
 - [x] android/ ve ios/ klasörlerini CI üzerinden üret, paket kimliğini ayarla (`com.furkycl.kasabaparkuru`)
-- [ ] Türkçe/İngilizce yerelleştirme (Flutter + oyun metinleri)
 - [ ] iOS imzalama ve TestFlight (Mac'te Xcode gerekir)
-- [ ] Mağaza metinleri ve ekran görüntüleri
+- [ ] Mağaza ekran görüntüleri (metinler hazır: `store/`)
+- [ ] App Store Connect ve Play Console uygulama kayıtları
+- [ ] Web sürümünü Firebase Hosting'e yayınla
 
 ## Senin yapman gerekenler (sırası geldikçe tek tek anlatılacak)
-- [ ] Apple Developer Program ($99/yıl), en uzun bekleyen adım, şimdiden başlatılabilir
+- [x] Apple Developer hesabı var
 - [ ] Google Play Console ($25): yeni hesapta 14 gün / 12 testçi kapalı test şartı var
-- [ ] Firebase projesi ve faturalandırma hesabı
-- [ ] AdMob ve AdSense hesapları
-- [ ] Alan adı (isteğe bağlı)
+- [ ] Cloud Shell yetkisi (web yayını için anahtarsız bağlantı)
+- [ ] Paket kimliği onayı (com.furkycl.kasabaparkuru)
+- [ ] Alan adı ve destek e-postası yönlendirmesi (AdSense ve app-ads.txt için gerekli)
+- [ ] RevenueCat: ürün ve anahtarlar (paket kimliği onaylanınca)
