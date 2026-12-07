@@ -1,4 +1,4 @@
 #include "Generated.xcconfig"
 
-// AdMob uygulama kimliği. Yayından önce Release için kendi kimliğinle değiştir.
-ADMOB_APP_ID=ca-app-pub-3940256099942544~1458002511
+// AdMob uygulama kimliği (gerçek). Debug.xcconfig test kimliğini kullanır.
+ADMOB_APP_ID=ca-app-pub-4152822010790019~6036873737
