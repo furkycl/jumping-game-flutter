@@ -10,13 +10,13 @@ Durum: **Faz 4: satılabilir arayüz ve platform hizmetleri** devam ediyor.
 - [x] Flutter kabuğu: yerel sunucu, WebView, köprü, geri tuşu
 - [x] AdMob (UMP izin formu, ATT, geçiş, ödüllü, banner) ve RevenueCat reklamsız satın alma
 - [x] Firebase: anonim giriş, Firestore skor tabloları ve kuralları, Realtime Database yarış odası
+- [x] Uygulama simgesi (iOS, Android, web), koyu açılış ekranı, web manifest ve paylaşım etiketleri
+- [x] İmzalı Android AAB iş akışı (elle başlatılır)
 - [x] Web sitesi çıktısı (oyun, gizlilik, şartlar, ads.txt) ve elle başlatılan yayın iş akışı
 
 ## Sıradaki
 - [x] android/ ve ios/ klasörlerini CI üzerinden üret, paket kimliğini ayarla (`com.furkycl.kasabaparkuru`)
-- [ ] Simge ve açılış ekranı
 - [ ] Türkçe/İngilizce yerelleştirme (Flutter + oyun metinleri)
-- [ ] Android imzalama ve AAB derlemesi (CI)
 - [ ] iOS imzalama ve TestFlight (Mac'te Xcode gerekir)
 - [ ] Mağaza metinleri ve ekran görüntüleri
 

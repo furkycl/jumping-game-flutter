@@ -20,7 +20,15 @@ const { PRIVACY, TERMS } = await import('./src/legal.js');
 const page = (title, body) => `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Kasaba Parkuru</title>
 <style>body{font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;color:#1f2937}h1{font-size:28px}h3{margin-top:24px}a{color:#c2410c}</style></head>
 <body><p><a href="/">← Oyuna dön</a></p><h1>${title}</h1>${body(CONFIG)}</body></html>`;
-fs.copyFileSync('dist/index.html', 'dist/web/index.html');
+const SEO = `<meta name="description" content="Gerçekçi 3B parkur oyunu: 30 bölüm, uzun parkurlar, Günün Parkuru, Sonsuz Koşu ve online yarış. Tarayıcıda ücretsiz oyna.">
+<meta name="theme-color" content="#0B0F16"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:title" content="Kasaba Parkuru"><meta property="og:description" content="Koş, zıpla, yarış. Tarayıcıda ücretsiz 3B parkur oyunu."><meta property="og:image" content="/icon-512.png">`;
+fs.writeFileSync('dist/web/index.html', fs.readFileSync('dist/index.html', 'utf8').replace('</title>', () => '</title>\n' + SEO));
+for (const f of fs.readdirSync('public')) fs.copyFileSync('public/' + f, 'dist/web/' + f);
+fs.writeFileSync('dist/web/manifest.webmanifest', JSON.stringify({
+  name: 'Kasaba Parkuru', short_name: 'Parkur', start_url: '/', display: 'fullscreen', background_color: '#0B0F16', theme_color: '#0B0F16', lang: 'tr',
+  icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }],
+}, null, 2));
 fs.copyFileSync('dist/kpfb.js', 'dist/web/kpfb.js');
 fs.writeFileSync('dist/web/privacy.html', page('Gizlilik politikası', PRIVACY));
 fs.writeFileSync('dist/web/terms.html', page('Kullanım şartları', TERMS));
