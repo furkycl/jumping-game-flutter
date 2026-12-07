@@ -21,3 +21,6 @@ Her kararın nedeni burada. Değiştirmek istediğin satırı söylemen yeterli.
 | 2026-12-07 | Ödüllü reklam: Sonsuz Koşu'da bir kez ek can, 8+ düşüşten sonra bölüm atlama | Oyuncunun seçimi; zorunlu reklam yok. Atlanan bölüm bitirilince normal rekor gibi kaydedilir. |
 | 2026-12-07 | Reklam kimlikleri derleme anında verilir (`--dart-define`, `ADMOB_APP_ID`); varsayılan Google test kimlikleri | Yanlışlıkla gerçek reklama tıklama riskini ortadan kaldırır; kimlikler gizli olmasa da tek yerden yönetilir. |
 | 2026-12-07 | İzin sırası: önce UMP formu, sonra iOS ATT, sonra AdMob başlatma | Google'ın önerdiği sıra; izin yoksa SDK hiç başlatılmaz. |
+| 2026-12-07 | Çevrimiçi altyapı: Firebase (anonim giriş, Firestore skor tabloları, Realtime Database yarış odası) | `game/src/backend.js` aynı arayüzü sunar; oyun claude.ai'de Claude altyapısıyla, web sitesinde ve uygulamada Firebase ile çalışır. |
+| 2026-12-07 | Firebase SDK ayrı dosya (`kpfb.js`, ~700 KB) ve yalnız gerektiğinde yüklenir | Oyunun ilk açılışı hızlı kalır; çevrimdışı oynanış SDK'yı hiç indirmez. |
+| 2026-12-07 | Web yayını yalnız elle başlatılan iş akışıyla (`deploy-web.yml`) | Yayına çıkmak dışa dönük ve geri alınması zor bir adım; her yayın bilinçli yapılır. |

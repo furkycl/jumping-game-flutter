@@ -1,9 +1,30 @@
 import { build } from 'esbuild';
 import fs from 'fs';
-fs.mkdirSync('dist', { recursive: true });
+fs.mkdirSync('dist/web', { recursive: true });
+
+// 1) Oyun: tek HTML dosyası (üretim ve test sürümü)
 for (const [name, test] of [['index.html', false], ['test.html', true]]) {
   const r = await build({ entryPoints: ['src/main.js'], bundle: true, format: 'iife', minify: !test, write: false, target: ['es2020'], legalComments: 'none', define: { __TEST__: String(test) } });
   const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
   const html = fs.readFileSync('template.html', 'utf8').replace('/*BUNDLE*/', () => js);
   fs.writeFileSync('dist/' + name, html); console.log('dist/' + name, (html.length / 1024).toFixed(0) + ' KB');
 }
+
+// 2) Firebase SDK: ayrı dosya, yalnız çevrimiçi özellikler açıkken indirilir
+await build({ entryPoints: ['src/fb_entry.js'], bundle: true, format: 'iife', minify: true, outfile: 'dist/kpfb.js', target: ['es2020'], legalComments: 'none' });
+console.log('dist/kpfb.js', (fs.statSync('dist/kpfb.js').size / 1024).toFixed(0) + ' KB');
+
+// 3) Web sitesi (Firebase Hosting): oyun, SDK, yasal sayfalar, ads.txt
+const { CONFIG } = await import('./src/config.js');
+const { PRIVACY, TERMS } = await import('./src/legal.js');
+const page = (title, body) => `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Kasaba Parkuru</title>
+<style>body{font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;color:#1f2937}h1{font-size:28px}h3{margin-top:24px}a{color:#c2410c}</style></head>
+<body><p><a href="/">← Oyuna dön</a></p><h1>${title}</h1>${body(CONFIG)}</body></html>`;
+fs.copyFileSync('dist/index.html', 'dist/web/index.html');
+fs.copyFileSync('dist/kpfb.js', 'dist/web/kpfb.js');
+fs.writeFileSync('dist/web/privacy.html', page('Gizlilik politikası', PRIVACY));
+fs.writeFileSync('dist/web/terms.html', page('Kullanım şartları', TERMS));
+const pub = (CONFIG.adsenseClient || '').replace(/^ca-/, '');
+fs.writeFileSync('dist/web/ads.txt', pub ? `google.com, ${pub}, DIRECT, f08c47fec0942fa0\n` : '# AdSense yayıncı kimliği config.js içine girilince burası dolar.\n');
+fs.writeFileSync('dist/web/robots.txt', 'User-agent: *\nAllow: /\n');
+console.log('dist/web hazır');

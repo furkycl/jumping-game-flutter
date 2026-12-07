@@ -35,3 +35,8 @@ ios/Flutter/flutter_export_environment.sh
 android/.gradle/
 android/local.properties
 android/app/release/
+
+# Firebase
+.firebase/
+.firebaserc
+firebase-debug.log

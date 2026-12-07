@@ -1,0 +1,45 @@
+name: Web sürümünü yayınla
+
+# Yalnız elle başlatılır (Actions → "Web sürümünü yayınla" → Run workflow).
+# Gerekenler: repo değişkeni FIREBASE_PROJECT_ID ve gizli FIREBASE_SERVICE_ACCOUNT (hizmet hesabı JSON'u).
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Ne yayınlansın"
+        required: true
+        default: hosting
+        type: choice
+        options: [hosting, "hosting,firestore,database"]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: game/package-lock.json
+      - name: Oyunu derle
+        working-directory: game
+        run: npm ci && node build.mjs
+      - name: Ayarlar tamam mı
+        env:
+          PROJECT: ${{ vars.FIREBASE_PROJECT_ID }}
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$PROJECT" ] || [ -z "$SA" ]; then
+            echo "::error::FIREBASE_PROJECT_ID değişkeni ve FIREBASE_SERVICE_ACCOUNT gizli anahtarı tanımlı olmalı."
+            exit 1
+          fi
+      - name: Firebase'e yayınla
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx --yes firebase-tools@latest deploy --only "${{ inputs.target }}" --project "${{ vars.FIREBASE_PROJECT_ID }}" --non-interactive
+          rm -f "$RUNNER_TEMP/sa.json"

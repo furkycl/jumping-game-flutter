@@ -5,6 +5,7 @@ import { WORLDS } from './world.js';
 import { platform } from './platform.js';
 import { CONFIG } from './config.js';
 import { PRIVACY, TERMS } from './legal.js';
+import { backend } from './backend.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -155,8 +156,8 @@ function myDoc() { const n = LEVELS.filter((_, i) => i < 30 && best[i] != null).
 function submit() { if (!db || !me || !writeOk) return; const d = myDoc(); writeQ = writeQ.then(() => db.doc('scores2/' + me).set(d)).catch(err => { if (err && err.code === 'invalid_argument') { writeOk = false; renderBoard(); } }); }
 async function initDb() {
   try {
-    const cl = window.claude; if (!cl || !cl.use) throw 0;
-    [db, U] = await Promise.all([cl.use('db'), cl.use('user')]); if (!db || !U) throw 0; me = await U.id(); if (!me) throw 0;
+    [db, U] = await Promise.all([backend.use('db'), backend.use('user')]); if (!db || !U) throw 0; me = await U.id(); if (!me) throw 0;
+    if (U.setName && store.get('name', '')) U.setName(store.get('name', '')).catch(() => {});
     const to = setTimeout(() => { if (dbState === 'loading') { dbState = 'slow'; renderBoard(); } }, 10000);
     db.collection('scores2').limit(500).onSnapshot(async snap => {
       clearTimeout(to); dbState = 'ok';
@@ -193,7 +194,7 @@ function renderBoard() {
   body.innerHTML = `<table><thead><tr><th class="rk">#</th><th>Oyuncu</th><th>Karakter</th>${agg ? '<th class="r">Bölüm</th>' : ''}<th class="r">${agg ? 'Toplam' : 'Süre'}</th></tr></thead><tbody>` +
     rows.slice(0, 25).map((r, k) => { const ci = Math.max(0, Math.min(3, +r.c || 0)); const tm = agg ? fmt(sumB(r, a, b)) : fmt(+r.b[bTab]); const md = agg ? -1 : medalOf(+bTab, +r.b[bTab]);
       return `<tr class="${r.id === me ? 'me' : ''}"><td class="rk">${k + 1}</td><td>${esc(names[r.id] || (r.id === me ? 'Sen' : 'Oyuncu'))}</td><td>${esc(G.CH[ci].ad)}</td>${agg ? `<td class="r">${cntB(r, a, b)}/${b - a}</td>` : ''}<td class="r">${md >= 0 && md < 3 ? `<span class="dot" style="display:inline-block;background:${MED[md][1]}"></span> ` : ''}${tm} sn</td></tr>`; }).join('') + '</tbody></table>';
-  note.textContent = (dbState === 'slow' ? 'Tablo güncel olmayabilir. ' : '') + (writeOk ? 'Tablo, bu sayfayı paylaştığın herkesle ortak. Toplamda önce bitirilen bölüm sayısına, sonra süreye bakılır.' : 'Skorun tabloya yazılamadı: sayfanın sahibinden "Katkıda bulunan" erişimi iste.');
+  note.textContent = (dbState === 'slow' ? 'Tablo güncel olmayabilir. ' : '') + (writeOk ? (backend.kind === 'claude' ? 'Tablo, bu sayfayı paylaştığın herkesle ortak. ' : 'Tablo tüm oyuncularla ortak. ') + 'Toplamda önce bitirilen bölüm sayısına, sonra süreye bakılır.' : 'Skorun tabloya yazılamadı: sayfanın sahibinden "Katkıda bulunan" erişimi iste.');
 }
 $('boardBtn').onclick = () => { show('board'); renderBoard(); };
 $('bClose').onclick = () => show('menu');
@@ -257,7 +258,7 @@ const COUNTDOWN = 10000; // 2+ oyuncu olunca bekleme süresi (ms)
 const kpOf = p => (p && p.presence && typeof p.presence.kp === 'object' && p.presence.kp) || null;
 const peerName = p => (p.isMe ? 'Sen' : (p.by && names[p.by]) || 'Oyuncu');
 async function initRoom() {
-  try { const cl = window.claude; if (!cl || !cl.use) throw 0; room = await cl.use('room'); if (!room) throw 0;
+  try { room = await backend.use('room'); if (!room) throw 0;
     room.onPeers(ch => { for (const p of ch.peers) if (p.sameTab) myPeer = p.peer; resolveNames(); onRoom(); }, () => { room = null; renderLobby(); });
   } catch { room = null; }
   renderLobby();
@@ -373,13 +374,13 @@ function renderRaceBoard(body, note) {
 }
 function renderLobby() {
   const st = $('lbStatus'), list = $('lbList');
-  if (!room) { st.textContent = 'Online yarış bu görünümde kullanılamıyor. Sayfayı claude.ai üzerinden, oturum açmış olarak aç.'; list.innerHTML = ''; $('lbCount').textContent = ''; return; }
+  if (!room) { st.textContent = 'Online yarış şu an kullanılamıyor. İnternet bağlantını kontrol edip yeniden dene.'; list.innerHTML = ''; $('lbCount').textContent = ''; return; }
   if (!inLobby) return;
   const lob = room.peers().filter(p => p.kind === 'viewer' && kpOf(p) && ['lobby', 'race', 'done'].includes(kpOf(p).st));
   const waiting = lob.filter(p => kpOf(p).st === 'lobby'), racing = lob.filter(p => kpOf(p).st !== 'lobby');
   const left = RACE.rid && RACE.startPerf ? Math.ceil((RACE.startPerf - performance.now()) / 1000) : null;
   $('lbCount').textContent = left != null && left > 0 ? left : waiting.length >= 2 ? '…' : waiting.length + '/2';
-  st.textContent = left != null && left > 0 ? `Kilit açıldı! Yarış ${left} sn içinde başlıyor: ${LEVELS[RACE.tr].name} (${LEVELS[RACE.tr].len} m)` : waiting.length < 2 ? 'Bekleme alanı kilitli. En az bir rakip daha bekleniyor; bu sayfayı bir arkadaşınla paylaş.' : 'Yarış hazırlanıyor…';
+  st.textContent = left != null && left > 0 ? `Kilit açıldı! Yarış ${left} sn içinde başlıyor: ${LEVELS[RACE.tr].name} (${LEVELS[RACE.tr].len} m)` : waiting.length < 2 ? 'Bekleme alanı kilitli. En az bir rakip daha bekleniyor; bir arkadaşını çağır, o da Online yarış\'a girsin.' : 'Yarış hazırlanıyor…';
   list.innerHTML = waiting.map(p => `<li><span class="dot" style="background:${DOTS[kpOf(p).ch | 0] || '#888'}"></span>${esc(peerName(p))}<span class="sm" style="margin:0 0 0 auto">${esc(G.CH[(kpOf(p).ch | 0) % 4].ad)}</span></li>`).join('') +
     (racing.length ? `<li class="sm">Şu an yarışta: ${racing.length} oyuncu</li>` : '');
   const top = raceBoard.filter(r => +r.w > 0).sort((a, b) => b.w - a.w).slice(0, 3);
@@ -416,13 +417,14 @@ $('setBack').onclick = pop;
 $('sSnd').onclick = () => { soundOn = !soundOn; store.set('snd', soundOn); G.setSound(soundOn); renderSettings(); };
 $('sHap').onclick = () => { hapOn = !hapOn; store.set('hap', hapOn); renderSettings(); if (hapOn) platform.haptic('light'); };
 $('sGhost').onclick = () => { ghostOn = !ghostOn; store.set('ghost', ghostOn); renderSettings(); };
-$('sName').onchange = e => { const v = e.target.value.trim().slice(0, 16); store.set('name', v); toast(v ? 'Adın kaydedildi' : 'Ad temizlendi'); };
+$('sName').onchange = e => { const v = e.target.value.trim().slice(0, 16); store.set('name', v); if (U && U.setName) { names[me] = v; U.setName(v).catch(() => {}); } toast(v ? 'Adın kaydedildi' : 'Ad temizlendi'); };
 $('sNoAds').onclick = () => openShop();
 $('sRestore').onclick = () => restorePurchases();
 $('sAdPrefs').onclick = () => platform.privacyOptions();
 $('sPrivacy').onclick = () => openLegal('privacy');
 $('sTerms').onclick = () => openLegal('terms');
-$('sDelete').onclick = () => ask('Verilerini sil', 'Rekorların, hayalet koşuların ve ayarların bu cihazdan silinecek. Bu işlem geri alınamaz.', 'Sil', async () => {
+$('sDelete').onclick = () => ask('Verilerini sil', 'Rekorların, hayalet koşuların, ayarların ve skor tablosundaki kayıtların silinecek. Bu işlem geri alınamaz.', 'Sil', async () => {
+  if (backend.kind === 'firebase' && db && me) await Promise.all(['scores2', 'daily', 'endless', 'race', 'profiles'].map(c => db.doc(c + '/' + me).delete().catch(() => {})));
   try { for (const k of Object.keys(localStorage)) if (k.startsWith('kp2_')) localStorage.removeItem(k); } catch {}
   await platform.deleteData(); location.reload();
 });
