@@ -27,13 +27,13 @@ flutter run
 
 Varsayılan olarak Google'ın **test reklam kimlikleri** kullanılır ve satın alma kapalıdır.
 
-### Yayın derlemesi için gerçek kimlikler
+### Kimlikler
 
-| Ne | Nereye |
+| Ne | Nerede |
 |---|---|
-| AdMob uygulama kimliği (Android) | `android/gradle.properties` → `ADMOB_APP_ID=ca-app-pub-…~…` |
-| AdMob uygulama kimliği (iOS) | `ios/Flutter/Release.xcconfig` → `ADMOB_APP_ID=…` |
-| Reklam birimleri | `--dart-define=ADMOB_INTERSTITIAL_ANDROID=… ADMOB_REWARDED_ANDROID=… ADMOB_BANNER_ANDROID=…` (iOS için `_IOS`) |
+| Firebase (web yapılandırması) | `game/src/config.js` → `firebase` (proje: `kasaba-parkuru`) |
+| AdMob uygulama kimlikleri | Android: `android/app/build.gradle.kts` (release), iOS: `ios/Flutter/Release.xcconfig` |
+| AdMob reklam birimleri | `lib/services/ad_ids.dart`. Yayın derlemesi gerçek, debug derlemesi Google test kimliklerini kullanır |
 | RevenueCat SDK anahtarları | `--dart-define=RC_KEY_ANDROID=goog_… --dart-define=RC_KEY_IOS=appl_…` |
 | AdSense (web) | `game/src/config.js` → `adsenseClient` |
 

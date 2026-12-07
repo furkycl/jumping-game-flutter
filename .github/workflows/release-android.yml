@@ -2,7 +2,7 @@ name: Android yayın paketi (AAB)
 
 # Elle başlatılır. Çıktı: imzalı .aab dosyası (Actions çalıştırmasının "Artifacts" bölümünde).
 # Gizliler: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
-# Değişkenler: ADMOB_APP_ID_ANDROID, ADMOB_INTERSTITIAL_ANDROID, ADMOB_REWARDED_ANDROID, ADMOB_BANNER_ANDROID, RC_KEY_ANDROID
+# Değişkenler: RC_KEY_ANDROID (RevenueCat). AdMob kimlikleri kodda; yayın derlemesi gerçek kimlikleri kullanır.
 on:
   workflow_dispatch:
 
@@ -30,21 +30,13 @@ jobs:
           if [ -z "$KS" ]; then echo "::error::ANDROID_KEYSTORE_BASE64 gizli anahtarı yok."; exit 1; fi
           printf '%s' "$KS" | base64 -d > "$RUNNER_TEMP/upload.jks"
           printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$RUNNER_TEMP/upload.jks" "$KS_PASS" "$ALIAS" "$KEY_PASS" > android/key.properties
-      - name: Test reklam kimliği uyarısı
-        if: ${{ vars.ADMOB_INTERSTITIAL_ANDROID == '' }}
-        run: echo "::warning::Gerçek AdMob kimlikleri tanımlı değil; paket test reklamlarıyla derleniyor."
       - name: AAB derle
         shell: bash
         env:
-          ORG_GRADLE_PROJECT_ADMOB_APP_ID: ${{ vars.ADMOB_APP_ID_ANDROID }}
-          ADMOB_INTERSTITIAL_ANDROID: ${{ vars.ADMOB_INTERSTITIAL_ANDROID }}
-          ADMOB_REWARDED_ANDROID: ${{ vars.ADMOB_REWARDED_ANDROID }}
-          ADMOB_BANNER_ANDROID: ${{ vars.ADMOB_BANNER_ANDROID }}
           RC_KEY_ANDROID: ${{ vars.RC_KEY_ANDROID }}
         run: |
-          [ -z "$ORG_GRADLE_PROJECT_ADMOB_APP_ID" ] && unset ORG_GRADLE_PROJECT_ADMOB_APP_ID
           DEFINES=""
-          for k in ADMOB_INTERSTITIAL_ANDROID ADMOB_REWARDED_ANDROID ADMOB_BANNER_ANDROID RC_KEY_ANDROID; do
+          for k in RC_KEY_ANDROID; do
             v="${!k}"; [ -n "$v" ] && DEFINES="$DEFINES --dart-define=$k=$v"
           done
           flutter build appbundle --release $DEFINES

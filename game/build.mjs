@@ -34,5 +34,7 @@ fs.writeFileSync('dist/web/privacy.html', page('Gizlilik politikası', PRIVACY))
 fs.writeFileSync('dist/web/terms.html', page('Kullanım şartları', TERMS));
 const pub = (CONFIG.adsenseClient || '').replace(/^ca-/, '');
 fs.writeFileSync('dist/web/ads.txt', pub ? `google.com, ${pub}, DIRECT, f08c47fec0942fa0\n` : '# AdSense yayıncı kimliği config.js içine girilince burası dolar.\n');
+// app-ads.txt: mağazalar ve AdMob, geliştirici web sitesinde bu dosyayı arar
+fs.writeFileSync('dist/web/app-ads.txt', pub ? `google.com, ${pub}, DIRECT, f08c47fec0942fa0\n` : '');
 fs.writeFileSync('dist/web/robots.txt', 'User-agent: *\nAllow: /\n');
 console.log('dist/web hazır');
