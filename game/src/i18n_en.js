@@ -372,4 +372,11 @@ export default {
   'Premium üyelik iOS ve Android uygulamasından alınır. Uygulamada aldığın üyelik aynı mağaza hesabıyla her cihazında geçerli.': 'Premium is available in the iOS and Android app. A membership bought in the app works on all your devices with the same store account.',
   'Mağazaya şu an ulaşılamıyor. Biraz sonra yeniden dene.': "Can't reach the store right now. Please try again in a moment.",
   'Premium açıldı! Yeni karakterlerin ve ışıltıların hazır.': 'Premium unlocked! Your new characters and sparkles are ready.',
+  'Önizleme: {0}': 'Preview: {0}',
+  'Bu önizlemede Premium açık. Satın alma uygulamada.': 'Premium is unlocked in this preview. Purchases happen in the app.',
+  "Bu bir önizleme. Satın alma uygulamada; burada Premium'u ücretsiz deneyebilirsin.": 'This is a preview. Purchases happen in the app; here you can try Premium for free.',
+  'Önizlemede Premium açıldı. Karakterleri ve efektleri dene!': 'Premium is unlocked in this preview. Try the characters and effects!',
+  'Önizlemede dene': 'Try it in this preview',
+  'Yakından bak': 'Take a closer look',
+  '★ Premium': '★ Premium',
 };

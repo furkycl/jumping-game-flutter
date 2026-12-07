@@ -88,6 +88,16 @@ tr.me td{background:rgba(255,90,60,.14);font-weight:700}.rk{width:2.2em;font-wei
 .fxrow{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;margin-top:6px;scrollbar-width:none}.fxrow::-webkit-scrollbar{display:none}
 .fxrow button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:rgba(255,255,255,.06);font-weight:700;font-size:14px;white-space:nowrap}
 .fxrow button[aria-pressed=true]{border-color:#ffc83d;background:rgba(255,200,61,.16)}
+.peek{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:center;padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom));pointer-events:none}
+.peekbar{pointer-events:auto;width:min(560px,100%);background:rgba(14,18,28,.82);backdrop-filter:blur(12px);border:1.5px solid rgba(255,200,61,.5);border-radius:20px;padding:12px 14px}
+.peekt{display:flex;align-items:center;gap:10px;font-size:20px;margin-bottom:6px}.peekt .crown{font-size:13px;font-weight:800}
+.pvbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 2px;padding:8px 10px;border-radius:14px;background:linear-gradient(90deg,rgba(255,200,61,.18),rgba(176,75,255,.18));border:1.5px solid rgba(255,200,61,.5)}
+.pvbar span{flex:1;min-width:140px;font-weight:800}.pvbar .btn{min-height:40px;padding:0 14px;font-size:15px}
+.pgal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 6px}
+.pcard{border:1.5px solid color-mix(in srgb,var(--c) 55%,transparent);border-radius:14px;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--c) 35%,transparent),rgba(255,255,255,.04) 70%);padding:6px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.pcard .pimg{width:100%;aspect-ratio:4/5;background:center/contain no-repeat;border-radius:10px}
+.pcard .pimg:not([style]){background-image:linear-gradient(110deg,rgba(255,255,255,.04) 30%,rgba(255,255,255,.12) 50%,rgba(255,255,255,.04) 70%);background-size:200% 100%;animation:shim 1.2s linear infinite}
+@keyframes shim{to{background-position:-200% 0}}.pcard b{font-size:14px}
 .prem-ib{border-color:rgba(255,200,61,.7);color:#ffc83d;background:rgba(255,200,61,.12)}
 .premc .phero{position:relative;text-align:center;padding:18px 0 6px;overflow:hidden;border-radius:18px;background:linear-gradient(160deg,#3a1d6e,#1a1030 60%,#0f1626)}
 .premc .pglow{position:absolute;inset:-40%;background:conic-gradient(from 0deg,#ff5ed2,#ffc83d,#39ff9e,#2ee6ff,#b04bff,#ff5ed2);opacity:.22;filter:blur(30px);animation:spin 9s linear infinite}
@@ -124,6 +134,7 @@ tr.me td{background:rgba(255,90,60,.14);font-weight:700}.rk{width:2.2em;font-wei
  <div class="topbar"><h1>Kasaba Parkuru</h1><div class="tb"><button class="ib prem-ib" id="premBtn" aria-label="Premium"><svg viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8Z"/></svg></button><button class="ib" id="shopBtn" aria-label="Reklamsız" hidden><svg viewBox="0 0 24 24"><path d="M6 7h12l-1.2 12.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8L6 7Zm3 0V6a3 3 0 0 1 6 0v1"/></svg></button><button class="ib" id="setBtn" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button></div></div>
  <div class="chars" id="chars" role="group" aria-label="Karakter"></div>
  <div class="fxrow" id="fxRow" role="group" aria-label="Işıltı efekti"></div>
+ <div class="pvbar" id="pvBar" hidden><span id="pvText"></span><button class="btn" id="pvLook">Yakından bak</button><button class="btn pri" id="pvBuy">Premium'a geç</button><button class="btn" id="pvEnd">Kapat</button></div>
  <button class="btn pri big" id="play">Oyna</button>
  <div class="modes">
   <button class="mode" id="levelsBtn"><b>Bölümler</b><span id="totalLine"></span></button>
@@ -156,8 +167,17 @@ tr.me td{background:rgba(255,90,60,.14);font-weight:700}.rk{width:2.2em;font-wei
  <p class="sm" id="sVer"></p>
 </div></div>
 
+<div class="peek" id="peek" hidden>
+ <div class="peekbar">
+  <div class="peekt"><b id="peekName"></b><span class="crown">★ Premium</span></div>
+  <div class="fxrow" id="peekFx" role="group" aria-label="Işıltı efekti"></div>
+  <div class="row" style="margin-top:6px"><button class="btn pri" id="peekBuy">Premium'a geç</button><button class="btn" id="peekBack">Geri</button></div>
+ </div>
+</div>
+
 <div class="ov" id="prem" hidden><div class="card shop premc" style="width:min(480px,100%)">
  <div class="phero"><div class="pglow"></div><svg viewBox="0 0 24 24" class="pcrown" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8Z"/></svg><h2>Premium</h2><p class="sub">Özel karakterler ve ışıltılarla öne çık.</p></div>
+ <div class="pgal" id="premGal"></div>
  <ul class="ben">
   <li>6 özel karakter: Yıldız, Peri, Kaykaycı, Astronot, Samuray ve Siber Ninja</li>
   <li>6 ışıltı efekti; online yarışta herkes görür</li>
@@ -167,6 +187,7 @@ tr.me td{background:rgba(255,90,60,.14);font-weight:700}.rk{width:2.2em;font-wei
  <p class="pprice" id="premPrice"></p>
  <button class="btn pri big" id="premBuy">Premium'a geç</button>
  <p class="sm" id="premNote" hidden></p>
+ <button class="btn big" id="premTry" hidden>Önizlemede dene</button>
  <p class="sm legalsm" id="premLegal">Aylık abonelik. Ödeme, satın almayı onayladığında mağaza hesabından alınır. Abonelik, dönem bitmeden en az 24 saat önce iptal edilmezse her ay otomatik yenilenir. Aboneliğini mağaza hesabının ayarlarından yönetebilir ve istediğin zaman iptal edebilirsin.</p>
  <div class="row" style="justify-content:center"><button class="btn link" id="premRestore">Geri yükle</button><button class="btn link" id="premTerms">Kullanım şartları</button><button class="btn link" id="premPrivacy">Gizlilik politikası</button></div>
  <div class="row" style="justify-content:center"><button class="btn" id="premClose">Şimdi değil</button></div>
