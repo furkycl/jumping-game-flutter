@@ -25,7 +25,7 @@ const send = (type, data = {}) => { if (HOST) try { window.KPHost.postMessage(JS
 // ── Web reklamları: AdSense H5 Games (adBreak). Yayıncı kimliği yoksa reklam gösterilmez.
 let webAdsReady = false;
 function loadWebAds() {
-  if (HOST || !CONFIG.adsenseClient || webAdsReady) return;
+  if (HOST || !CONFIG.adsenseClient || webAdsReady || window.claude) return; // claude.ai önizlemesinde reklam yok
   const s = document.createElement('script'); s.async = true;
   s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(CONFIG.adsenseClient);
   s.setAttribute('data-ad-client', CONFIG.adsenseClient); s.setAttribute('data-ad-frequency-hint', '120s');
