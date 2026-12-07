@@ -28,11 +28,20 @@ const DOTS = ROSTER.map(r => r.dot);
 const PREVIEW = !!window.claude;
 let previewUnlocked = false;
 const isPremium = () => !!platform.state.premium || previewUnlocked;
-// Kilitli karakter ya da efekte dokununca menüde canlı önizleme (satın almadan önce ne alacağını görsün)
-let pv = null;
+// Karakter ekranında bakılan, henüz seçilmemiş karakter ve efekt. Kilitli olanlara da bakılabilir (satın almadan önce
+// ne alacağını görsün) ama oyuna hep kayıtlı seçimle (charIdx / usableFx) girilir.
+let look = null;
 let fxIdx = fxIndex(store.get('fx', 0));
 const usableChar = i => (isPremiumChar(i) && !isPremium() ? 0 : charIndex(i));
 const usableFx = () => (isPremium() ? fxIdx : 0);
+const lockedChar = i => isPremiumChar(i) && !isPremium(), lockedFx = i => i > 0 && !isPremium();
+const ic = (n, cls = '') => `<svg class="ic${cls ? ' ' + cls : ''}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+// Portreler arka planda çizilir; hazır olunca [data-p] taşıyan her kutuya yerleşir (kutunun yeri baştan ayrılmıştır, düzen kaymaz).
+function paintPortraits(root = document) {
+  const els = [...root.querySelectorAll('[data-p]')].filter(el => !el.classList.contains('ok')); if (!els.length) return;
+  const ids = [...new Set(els.map(el => +el.dataset.p))];
+  portraits(ids).then(urls => { for (const el of els) { const u = urls[ids.indexOf(+el.dataset.p)]; if (u && el.isConnected) { el.style.setProperty('--p', `url("${u}")`); el.classList.add('ok'); } } }).catch(() => {});
+}
 const MED = [[_t("Altın"), 'var(--gold)'], [_t("Gümüş"), 'var(--silver)'], [_t('Bronz'), 'var(--bronze)'], [_t("Madalyasız"), 'transparent']];
 const medalOf = (i, s) => s == null ? -1 : s <= LEVELS[i].medals[0] ? 0 : s <= LEVELS[i].medals[1] ? 1 : s <= LEVELS[i].medals[2] ? 2 : 3;
 
@@ -60,65 +69,73 @@ G.onFrame(() => {
 // ───────── menü
 function unlocked(i) { return i === 0 || i >= 30 || best[i - 1] != null || !!skipped[i - 1]; }
 function renderMenu() {
-  const lock = i => ROSTER[i].premium ? `<span class="crown${isPremium() ? '' : ' lk'}" aria-label="${_t('Premium')}">${isPremium() ? '★' : '🔒'}</span>` : '';
-  const shownC = pv && pv.c != null ? pv.c : charIdx, shownF = pv && pv.f != null ? pv.f : usableFx();
-  $('chars').innerHTML = ROSTER.map((c, i) => `<button data-c="${i}" aria-pressed="${i === shownC}" class="${c.premium ? 'prem' : ''}"><span class="dot" style="background:${DOTS[i]}"></span><span>${esc(c.ad)}</span>${lock(i)}</button>`).join('');
-  $('fxRow').innerHTML = FX.map((f, i) => `<button data-f="${i}" aria-pressed="${i === shownF}" class="${i ? 'prem' : ''}">${esc(f.ad)}${i && !isPremium() ? ' <span class="crown lk">🔒</span>' : ''}</button>`).join('');
+  const av = $('charAv'); if (+av.dataset.p !== charIdx) { av.dataset.p = charIdx; av.classList.remove('ok'); av.style.removeProperty('--p'); av.style.setProperty('--c', DOTS[charIdx]); }
+  $('charName').textContent = ROSTER[charIdx].ad; $('charBtn').setAttribute('aria-label', _tf("Karakter: {0}. Değiştir", ROSTER[charIdx].ad)); paintPortraits($('menu'));
+  document.documentElement.classList.toggle('ads', platform.isApp && !platform.state.noAds && !platform.state.premium);
   $('premBtn').hidden = !!platform.state.premium;
-  $('worlds').innerHTML = GROUPS.map((w, i) => `<button data-w="${i}" aria-pressed="${i === selWorld}">${i < 3 ? (i + 1) + '. ' : ''}${esc(w.name)}</button>`).join('');
+  $('worlds').innerHTML = GROUPS.map((w, i) => `<button class="opt" data-w="${i}" aria-pressed="${i === selWorld}">${i < 3 ? (i + 1) + '. ' : ''}${esc(w.name)}</button>`).join('');
   const lv = []; const G0 = GROUPS[selWorld]; for (let i = G0.from; i < G0.to; i++) { const L = LEVELS[i], md = medalOf(i, best[i]);
-    lv.push(`<button data-l="${i}" class="${i === selLevel ? 'sel' : ''}" ${unlocked(i) ? '' : 'disabled'} aria-label="${_t('Bölüm')} ${i + 1}: ${esc(L.name)}" title="${esc(L.name)}">${L.brain ? _t("<span class=\"br\">zekâ</span>") : L.track ? `<span class="br">${L.len} m</span>` : ''}${md >= 0 && md < 3 ? `<span class="m" style="background:${MED[md][1]}"></span>` : ''}<span class="n">${i + 1}</span><span class="t">${best[i] != null ? fmt(best[i]) + _t(" sn") : unlocked(i) ? esc(L.name) : 'kilitli'}</span></button>`); }
+    lv.push(`<button data-l="${i}" class="${i === selLevel ? 'sel' : ''}" ${unlocked(i) ? '' : 'disabled'} aria-label="${_t('Bölüm')} ${i + 1}: ${esc(L.name)}${unlocked(i) ? '' : ', ' + _t('kilitli')}" title="${esc(L.name)}">${L.brain ? _t("<span class=\"br\">zekâ</span>") : L.track ? `<span class="br">${L.len} m</span>` : ''}${md >= 0 && md < 3 ? `<span class="m" style="background:${MED[md][1]}"></span>` : ''}<span class="n">${i + 1}</span><span class="t">${best[i] != null ? fmt(best[i]) + _t(" sn") : unlocked(i) ? esc(L.name) : ic('lock')}</span></button>`); }
   $('lvls').innerHTML = lv.join('');
   $('qual').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.q === quality));
   $('sLang').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === LANG));
   const done = LEVELS.filter((_, i) => i < 30 && best[i] != null).length;
   $('totalLine').textContent = done === 30 ? _t("Toplam: ") + fmt(LEVELS.slice(0, 30).reduce((a, _, i) => a + best[i], 0)) + _t(" sn") : done + _t("/30 bölüm tamam");
   const started = Object.keys(best).length > 0;
-  $('play').textContent = (started ? _t("Devam et · ") : _t("Oyna · ")) + (selLevel + 1) + '. ' + LEVELS[selLevel].name;
+  $('playT').textContent = started ? _t("Devam et") : _t("Oyna"); $('playL').textContent = $('lvPlayL').textContent = _tf("Bölüm {0}: {1}", selLevel + 1, LEVELS[selLevel].name);
+  const today = dailyBest && dailyBest.d === dayKey() ? dailyBest.t : null;
+  $('dailyLine').textContent = today != null ? _tf("Bugünkü süren {0} sn", fmt(today)) : _t("Bugünün parkuru hazır");
   $('endlessLine').textContent = endlessBest ? _t("Rekorun ") + endlessBest + ' m' : _t("3 canla en uzağa");
+  onlineLine();
   $('shopBtn').hidden = !(platform.isApp && platform.state.canBuy && !platform.state.noAds);
 }
-$('chars').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.c;
-  if (isPremiumChar(i) && !isPremium()) { previewChar(i); return; }
-  pv = pv && pv.f != null ? { f: pv.f } : null; showPv();
-  charIdx = i; store.set('char', charIdx); G.setChar(charIdx); renderMenu(); });
-$('fxRow').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.f;
-  if (i && !isPremium()) { previewFx(i); return; }
-  pv = pv && pv.c != null ? { c: pv.c } : null; showPv();
-  fxIdx = i; store.set('fx', fxIdx); G.setFx(usableFx()); renderMenu(); });
-function showPv() {
-  const on = !!pv; $('pvBar').hidden = !on; if (!on) return;
-  const parts = []; if (pv.c != null) parts.push(ROSTER[pv.c].ad); if (pv.f != null) parts.push(FX[pv.f].ad);
-  $('pvText').textContent = _tf('Önizleme: {0}', parts.join(' + '));
+function onlineLine() { const n = lobbyPeers().length; $('onlineLine').textContent = n ? _tf("{0} oyuncu bekleme alanında", n) : _t("İlk bitiren kazanır"); }
+
+// ───────── karakter ekranı: canlı 3B karakter, portre kartları, ışıltı efektleri, tek ana düğme
+function buildChr() {
+  $('chars').innerHTML = ROSTER.map((r, i) => { const lk = lockedChar(i);
+    return `<button class="pc" data-c="${i}" style="--c:${DOTS[i]}" aria-label="${esc(r.ad)}${r.premium ? ', Premium' : ''}${lk ? ', ' + _t('kilitli') : ''}${i === charIdx ? ', ' + _t('seçili') : ''}"><span class="pimg" data-p="${i}"></span><span class="pcn">${esc(r.ad)}</span>${r.premium ? `<span class="pcb">${ic(lk ? 'lock' : 'crown')}</span>` : ''}${i === charIdx ? `<span class="pcb own">${ic('check')}</span>` : ''}</button>`; }).join('');
+  $('fxRow').innerHTML = FX.map((f, i) => `<button class="opt" data-f="${i}" aria-label="${esc(f.ad)}${lockedFx(i) ? ', Premium, ' + _t('kilitli') : ''}${i === usableFx() ? ', ' + _t('seçili') : ''}">${i === usableFx() ? ic('check', 'eq') : lockedFx(i) ? ic('lock', 'lk') : ''}${esc(f.ad)}</button>`).join('');
+  paintPortraits($('chr')); syncChr();
 }
-function previewChar(i) { pv = Object.assign({}, pv, { c: i }); G.setChar(i); showPv(); renderMenu(); openPeek(); }
-// Yakın görünüm: menü kalkar, kamera karaktere yaklaşır; efektler buradan da denenir
-function renderPeek() {
-  const c = pv && pv.c != null ? pv.c : charIdx, f = pv && pv.f != null ? pv.f : usableFx();
-  $('peekName').textContent = ROSTER[c].ad;
-  $('peekFx').innerHTML = FX.map((x, i) => `<button data-f="${i}" aria-pressed="${i === f}">${esc(x.ad)}</button>`).join('');
+function syncChr() {
+  const { c, f } = look, R = ROSTER[c], lc = lockedChar(c), lf = lockedFx(f), same = c === charIdx && f === usableFx();
+  $('chrName').textContent = R.ad; $('chrDesc').textContent = R.not;
+  $('chrBadge').innerHTML = R.premium ? `<span class="badge gold">${ic(lc ? 'lock' : 'crown')}Premium</span>` : `<span class="badge">${_t('Ücretsiz')}</span>`;
+  $('chars').querySelectorAll('button').forEach(b => { const on = +b.dataset.c === c; b.setAttribute('aria-pressed', on); if (on && cur === 'chr') b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+  $('fxRow').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.f === f));
+  $('chrNote').textContent = lc ? _t("Bu karakter Premium'a özel. Burada deneyebilirsin, oyunda kullanmak için Premium gerekir.") : lf ? _t("Bu efekt Premium'a özel. Burada deneyebilirsin, oyunda kullanmak için Premium gerekir.") : '';
+  const act = $('chrAct'); act.className = 'btn big ' + (lc || lf ? 'gold' : 'pri'); act.disabled = !(lc || lf) && same;
+  act.innerHTML = lc || lf ? ic('crown', 'fill') + _t("Premium'a geç") : same ? ic('check') + _t("Seçili") : _t("Seç");
+  fitScene();
 }
-function openPeek() { renderPeek(); push('peek'); G.setCloseup(true); }
-function closePeek() { G.setCloseup(false); pop(); }
-$('peekFx').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.f;
-  if (i && !isPremium()) { pv = Object.assign({}, pv, { f: i }); G.setFx(i); } else { pv = pv && pv.c != null ? { c: pv.c } : null; if (!pv) { fxIdx = i; store.set('fx', fxIdx); } G.setFx(i); }
-  showPv(); renderPeek(); });
-$('peekBuy').onclick = () => { closePeek(); openPremium(); };
-$('peekBack').onclick = closePeek;
-function previewFx(i) { pv = Object.assign({}, pv, { f: i }); G.setFx(i); showPv(); renderMenu(); }
-function endPreview() { if (!pv) return; pv = null; G.setChar(charIdx); G.setFx(usableFx()); showPv(); renderMenu(); }
-$('pvBuy').onclick = () => openPremium();
-$('pvEnd').onclick = endPreview;
-$('pvLook').onclick = () => openPeek();
+function openChr(c) { look = { c: c == null ? charIdx : c, f: usableFx() }; G.setChar(look.c); G.setCloseup(true); buildChr(); push('chr'); const b = $('chars').querySelector('[aria-pressed=true]'); if (b) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+// Karakter ekranından çıkınca sahne her zaman kayıtlı seçime döner; bakılan kilitli karakter oyuna taşınmaz.
+function endPreview() { if (!look) return; look = null; G.setCloseup(false); G.setChar(charIdx); G.setFx(usableFx()); }
+function closeChr() { endPreview(); pop(); }
+$('charBtn').onclick = () => openChr();
+$('chrBack').onclick = closeChr;
+$('chars').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !look) return; look.c = +b.dataset.c; G.setChar(look.c); syncChr(); });
+$('fxRow').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !look) return; look.f = +b.dataset.f; G.setFx(look.f); syncChr(); });
+$('chrAct').onclick = () => { if (!look) return;
+  if (lockedChar(look.c) || lockedFx(look.f)) { openPremium(); return; }
+  charIdx = look.c; fxIdx = look.f; store.set('char', charIdx); store.set('fx', fxIdx); closeChr(); toast(_tf("{0} seçildi", ROSTER[charIdx].ad)); };
+// Sahnedeki karakteri panelin kapatmadığı alana ortalar ve o alana sığacak kadar yaklaştırır.
+function fitScene() {
+  if (cur !== 'menu' && cur !== 'chr') return; const ov = $(cur), sh = ov.querySelector('.sheet').getBoundingClientRect(), tp = ov.querySelector('.stagetop').getBoundingClientRect(), W = innerWidth, H = innerHeight;
+  if (!sh.width) return; const side = sh.right < W - 120, big = cur === 'chr';
+  if (side) G.setView(sh.right / 2, 0, big ? 0.6 : 0.36); else { const free = Math.max(80, sh.top - tp.bottom); G.setView(0, (tp.bottom + sh.top) / 2 - H / 2 + free * 0.04, Math.min(big ? 0.6 : 0.36, free / H * (big ? 0.84 : 0.7))); }
+}
+addEventListener('resize', () => requestAnimationFrame(fitScene));
 $('worlds').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; selWorld = +b.dataset.w; const first = GROUPS[selWorld].from; if (unlocked(first)) { selLevel = first; store.set('sel', selLevel); G.menu(selLevel); } renderMenu(); });
 $('lvls').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; selLevel = +b.dataset.l; store.set('sel', selLevel); G.menu(selLevel); renderMenu(); });
 $('qual').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; quality = +b.dataset.q; store.set('q', quality); G.setQuality(quality); renderMenu(); });
-const OVS = ['peek', 'menu', 'levels', 'settings', 'prem', 'shop', 'legal', 'confirm', 'onb', 'result', 'pause', 'board', 'lobby', 'raceRes'];
+const OVS = ['chr', 'menu', 'levels', 'settings', 'prem', 'shop', 'legal', 'confirm', 'onb', 'result', 'pause', 'board', 'lobby', 'raceRes'];
 let cur = null; const stack = [];
-function show(id) { cur = id; stack.length = 0; for (const o of OVS) $(o).hidden = o !== id; platform.banner(id === 'menu' || id === 'levels'); }
+function show(id) { cur = id; stack.length = 0; for (const o of OVS) $(o).hidden = o !== id; platform.banner(id === 'menu' || id === 'levels'); fitScene(); }
 // Üst katman: altındaki ekranı hatırlar, kapatınca ona döner.
-function push(id) { stack.push(cur); cur = id; for (const o of OVS) $(o).hidden = o !== id; platform.banner(false); }
-function pop() { const prev = stack.length ? stack.pop() : 'menu'; cur = prev; for (const o of OVS) $(o).hidden = o !== prev; platform.banner(prev === 'menu' || prev === 'levels'); if (prev === 'menu') renderMenu(); }
+function push(id) { stack.push(cur); cur = id; for (const o of OVS) $(o).hidden = o !== id; platform.banner(false); fitScene(); }
+function pop() { const prev = stack.length ? stack.pop() : 'menu'; cur = prev; for (const o of OVS) $(o).hidden = o !== prev; platform.banner(prev === 'menu' || prev === 'levels'); if (prev === 'menu') renderMenu(); if (prev === 'chr' && look) buildChr(); fitScene(); }
 function startPlay(i) {
   endPreview();
   MODE = 'level'; selLevel = i; store.set('sel', i); G.setGhost(ghostOn ? ghosts[i] : null); G.play(i);
@@ -127,7 +144,6 @@ function startPlay(i) {
 }
 function toMenu() { MODE = 'level'; $('hud').hidden = true; $('touch').hidden = true; $('tip').hidden = true; G.menu(selLevel); renderMenu(); show('menu'); }
 $('play').onclick = () => { G.ac(); startPlay(selLevel); };
-// Önizlemedeki kilitli karakterle oyuna girilmez: oyun her zaman oyuncunun kendi seçimiyle başlar
 $('levelsBtn').onclick = () => { renderMenu(); show('levels'); };
 $('lvBack').onclick = () => show('menu');
 $('lvPlay').onclick = () => { G.ac(); startPlay(selLevel); };
@@ -232,6 +248,7 @@ function sorted(tab) {
 }
 function rankOf(i) { if (dbState !== 'ok') return ''; const s = sorted(String(i)); const k = s.findIndex(r => r.id === me); return k >= 0 ? (k + 1) + ' / ' + s.length : ''; }
 $('bTabs').innerHTML = _tf("<button data-t=\"on\" aria-pressed=\"false\">Online yarış</button><button data-t=\"daily\" aria-pressed=\"false\">Günün Parkuru</button><button data-t=\"endless\" aria-pressed=\"false\">Sonsuz Koşu</button><button data-t=\"tot\" aria-pressed=\"true\">Toplam</button>") + WORLDS.slice(0, 3).map((w, i) => `<button data-t="w${i}" aria-pressed="false">${esc(w.name)}</button>`).join('');
+$('bTabs').querySelectorAll('button').forEach(b => b.classList.add('opt'));
 $('bLevel').innerHTML = _t("<option value=\"\">Bölüm seç…</option>") + LEVELS.map((L, i) => `<option value="${i}">${i + 1}. ${esc(L.name)}</option>`).join('');
 $('bTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; bTab = b.dataset.t; $('bLevel').value = ''; $('bTabs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderBoard(); });
 $('bLevel').addEventListener('change', e => { if (e.target.value === '') return; bTab = e.target.value; $('bTabs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', false)); renderBoard(); });
@@ -312,7 +329,7 @@ const kpOf = p => (p && p.presence && typeof p.presence.kp === 'object' && p.pre
 const peerName = p => (p.isMe ? _t('Sen') : (p.by && names[p.by]) || _t('Oyuncu'));
 async function initRoom() {
   try { room = await backend.use('room'); if (!room) throw 0;
-    room.onPeers(ch => { for (const p of ch.peers) if (p.sameTab) myPeer = p.peer; resolveNames(); onRoom(); }, () => { room = null; renderLobby(); });
+    room.onPeers(ch => { for (const p of ch.peers) if (p.sameTab) myPeer = p.peer; resolveNames(); onRoom(); if (cur === 'menu') onlineLine(); }, () => { room = null; renderLobby(); });
   } catch { room = null; }
   renderLobby();
 }
@@ -501,7 +518,9 @@ async function restorePurchases() { const r = await platform.restore(); toast(r 
 $('shopRestore').onclick = () => restorePurchases();
 $('shopTerms').onclick = () => openLegal('terms');
 $('shopPrivacy').onclick = () => openLegal('privacy');
-platform.onState(() => { if (!isPremium()) { charIdx = usableChar(charIdx); G.setChar(charIdx); } G.setFx(usableFx()); if (!$('menu').hidden) renderMenu(); if (!$('settings').hidden) renderSettings(); });
+platform.onState(() => { if (!isPremium()) charIdx = usableChar(charIdx);
+  if (look) buildChr(); else { if (!isPremium()) G.setChar(charIdx); G.setFx(usableFx()); }
+  if (!$('menu').hidden) renderMenu(); if (!$('settings').hidden) renderSettings(); });
 
 // ───────── Premium (aylık abonelik)
 function openPremium() {
@@ -516,13 +535,14 @@ function openPremium() {
   $('premNote').textContent = note; $('premNote').hidden = !note;
   $('premRestore').hidden = !platform.isApp;
   $('premTry').hidden = !(PREVIEW && !isPremium());
+  $('premCta').hidden = !$('premPrice').textContent && $('premBuy').hidden && $('premTry').hidden;
   const ids = ROSTER.map((r, i) => (r.premium ? i : -1)).filter(i => i >= 0);
-  $('premGal').innerHTML = ids.map(i => `<button data-c="${i}" class="pcard" style="--c:${DOTS[i]}"><span class="pimg" id="pimg${i}"></span><b>${esc(ROSTER[i].ad)}</b></button>`).join('');
-  push('prem');
-  portraits(ids).then(urls => urls.forEach((u, k) => { const el = $('pimg' + ids[k]); if (el && u) el.style.backgroundImage = `url(${u})`; }));
+  $('premGal').innerHTML = ids.map(i => `<button data-c="${i}" class="pc" style="--c:${DOTS[i]}" aria-label="${_tf('{0} karakterine bak', esc(ROSTER[i].ad))}"><span class="pimg" data-p="${i}"></span><span class="pcn">${esc(ROSTER[i].ad)}</span></button>`).join('');
+  push('prem'); paintPortraits($('prem'));
 }
-$('premGal').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pop(); if (!isPremium()) previewChar(+b.dataset.c); else { charIdx = +b.dataset.c; store.set('char', charIdx); G.setChar(charIdx); renderMenu(); } });
-$('premTry').onclick = () => { previewUnlocked = true; pv = null; showPv(); pop(); G.setFx(usableFx()); renderMenu(); toast(_t('Önizlemede Premium açıldı. Karakterleri ve efektleri dene!')); };
+// Premium ekranındaki portreye dokununca o karakter, karakter ekranında yakından gösterilir
+$('premGal').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const c = +b.dataset.c; pop(); if (look) { look.c = c; G.setChar(c); syncChr(); } else openChr(c); });
+$('premTry').onclick = () => { previewUnlocked = true; pop(); if (!look) G.setFx(usableFx()); toast(_t('Önizlemede Premium açıldı. Karakterleri ve efektleri dene!')); };
 $('premBtn').onclick = openPremium;
 $('premClose').onclick = pop;
 $('premTerms').onclick = () => openLegal('terms');
@@ -530,7 +550,7 @@ $('premPrivacy').onclick = () => openLegal('privacy');
 $('premRestore').onclick = () => restorePurchases();
 $('premBuy').onclick = async () => {
   $('premBuy').disabled = true; const r = await platform.buyPremium(); $('premBuy').disabled = false;
-  if (r && r.ok) { toast(_t('Premium açıldı! Yeni karakterlerin ve ışıltıların hazır.')); pop(); G.setFx(usableFx()); renderMenu(); }
+  if (r && r.ok) { toast(_t('Premium açıldı! Yeni karakterlerin ve ışıltıların hazır.')); pop(); if (!look) G.setFx(usableFx()); }
   else if (!(r && r.cancelled)) toast(_t('Satın alma tamamlanamadı. Sonra yeniden dene.'));
 };
 
@@ -560,7 +580,7 @@ $('onbSkip').onclick = endOnb;
 // ───────── Geri tuşu (Android) ve Esc: açık katmanı kapatır. Ana menüdeyse false döner, kabuk uygulamadan çıkar.
 const KP = window.KP = {
   back() {
-    if (cur === 'peek') { closePeek(); return true; }
+    if (cur === 'chr') { closeChr(); return true; }
     if (['settings', 'prem', 'shop', 'legal', 'confirm'].includes(cur)) { if (cur === 'confirm') cfFn = null; pop(); return true; }
     if (cur === 'levels' || cur === 'board') { show('menu'); return true; }
     if (cur === 'onb') { endOnb(); return true; }

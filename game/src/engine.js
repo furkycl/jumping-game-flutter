@@ -511,12 +511,20 @@ export function createGame({ canvas, quality = 1, coarse = false, onEvent = () =
     const target = P.p.clone().add(new THREE.Vector3(0, 1.35, 0));
     if (mode === 'play') target.add(new THREE.Vector3(P.v.x * 0.08, 0, P.v.z * 0.08));
     if (camSnap) { camT.copy(target); camSnap = false; } else camT.lerp(target, 1 - Math.exp(-(mode === 'play' ? 9 : 3) * dt));
-    const yw = mode === 'menu' ? menuAng : input.yaw, pt = mode === 'menu' ? (closeup ? 0.12 : 0.28) : input.pitch, dist = mode === 'menu' ? (closeup ? 2.9 : 4.2) : 6.8;
+    const base = innerWidth < innerHeight ? 68 : 55;
+    // menü: karakter, arayüzün boş bıraktığı alana sığacak uzaklıkta durur (fit = karakterin ekran yüksekliğine oranı)
+    const fitD = view.fit > 0 ? clamp(2 / (view.fit * 2 * Math.tan(base * Math.PI / 360)), 2.2, 9) : (closeup ? 2.9 : 4.2);
+    menuDist = menuDist ? menuDist + (fitD - menuDist) * Math.min(1, dt * 6) : fitD;
+    const yw = mode === 'menu' ? menuAng : input.yaw, pt = mode === 'menu' ? (closeup ? 0.12 : 0.28) : input.pitch, dist = mode === 'menu' ? menuDist : 6.8;
     cam.position.set(camT.x + Math.sin(yw) * Math.cos(pt) * dist, camT.y + Math.sin(pt) * dist, camT.z + Math.cos(yw) * Math.cos(pt) * dist);
     if (shake > 0) { shake = Math.max(0, shake - dt); cam.position.x += (Math.random() - 0.5) * shake * 0.5; cam.position.y += (Math.random() - 0.5) * shake * 0.5; }
     cam.lookAt(mode === 'menu' ? camT.clone().add(new THREE.Vector3(0, closeup ? -0.45 : -0.25, 0)) : camT);
     fovK += ((P.boostT > 0 ? 1 : clamp((sp - 7) / 6, 0, 1)) - fovK) * Math.min(1, dt * 4);
-    const base = innerWidth < innerHeight ? 68 : 55; cam.fov = base + fovK * 10; cam.updateProjectionMatrix();
+    cam.fov = base + fovK * 10;
+    // menüde görüntü, panelin kapatmadığı alanın ortasına kaydırılır
+    if (mode === 'menu') { const k = Math.min(1, dt * 6); view.cx += (view.x - view.cx) * k; view.cy += (view.y - view.cy) * k; }
+    if (mode === 'menu' && (Math.abs(view.cx) > 0.5 || Math.abs(view.cy) > 0.5)) cam.setViewOffset(innerWidth, innerHeight, -view.cx, -view.cy, innerWidth, innerHeight);
+    else { if (cam.view) cam.clearViewOffset(); cam.updateProjectionMatrix(); }
     env.follow(P.p, dt);
     env.render(); requestAnimationFrame(frame);
     onFrameCb && onFrameCb();
@@ -561,13 +569,13 @@ export function createGame({ canvas, quality = 1, coarse = false, onEvent = () =
   function size() { const w = innerWidth, h = innerHeight; env.resize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   addEventListener('resize', size); size();
 
-  let closeup = false;
+  let closeup = false, menuDist = 0; const view = { x: 0, y: 0, cx: 0, cy: 0, fit: 0 };
   function setFx(i) { trail.set(i); }
   function setChar(i) { if (player.root.parent) player.root.parent.remove(player.root); charIdx = charIndex(i); player = getCh(charIdx); scene.add(player.root); player.root.position.copy(P.p); }
   build(0); requestAnimationFrame(frame);
 
   return {
-    LEVELS, input, setFx, setCloseup(on) { closeup = !!on; }, P, solidNow, hazardAt, step, jumpPress, jumpRelease, ac, ambience,
+    LEVELS, input, setFx, setCloseup(on) { closeup = !!on; }, setView(x, y, fit) { view.x = +x || 0; view.y = +y || 0; view.fit = +fit || 0; }, P, solidNow, hazardAt, step, jumpPress, jumpRelease, ac, ambience,
     load(i) { build(i); },
     play(i, opts = {}) { raceAt = opts.raceAt || 0; build(i); mode = 'play'; paused = false; input.yaw = 0; input.pitch = 0.38; P.face = Math.PI; player.root.rotation.y = Math.PI; acc = 0; last = performance.now(); ambience(L.w); },
     menu(i) { raceAt = 0; setRemotes([]); build(i ?? li); mode = 'menu'; paused = false; P.face = 0; player.root.rotation.y = 0; },
