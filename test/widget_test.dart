@@ -29,6 +29,19 @@ class FakeAds implements AdsService {
 
 class FakePurchases implements PurchasesService {
   bool owned = false;
+  bool sub = false;
+  @override
+  bool get canSubscribe => !sub;
+  @override
+  String get premiumPrice => '\$9.99';
+  @override
+  bool get premium => sub;
+  @override
+  Future<PurchaseResult> buyPremium() async {
+    sub = true;
+    return const PurchaseResult(ok: true, noAds: true, premium: true);
+  }
+
   @override
   Future<void> init() async {}
   @override
@@ -36,7 +49,7 @@ class FakePurchases implements PurchasesService {
   @override
   String get price => '₺49,99';
   @override
-  bool get noAds => owned;
+  bool get noAds => owned || sub;
   @override
   Future<PurchaseResult> buyNoAds() async {
     owned = true;
@@ -104,6 +117,14 @@ void main() {
       await bridge.handle(jsonEncode({'id': 2, 'type': 'interstitial'}));
       expect(ads.interstitials, 0);
       expect(js.last, contains('resolve(2, true)'));
+    });
+
+    test('Premium abonelik reklamları kapatır ve durumu bildirir', () async {
+      await bridge.handle(jsonEncode({'id': 5, 'type': 'buyPremium'}));
+      expect(ads.off, isTrue);
+      expect(js.any((c) => c.contains('resolve(5,') && c.contains('"premium":true')), isTrue);
+      expect(js.last, contains('"premium":true'));
+      expect(js.last, contains('"canSub":false'));
     });
 
     test('bozuk mesaj yok sayılır', () async {

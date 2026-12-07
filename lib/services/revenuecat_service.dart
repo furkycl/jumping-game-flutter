@@ -5,28 +5,46 @@ import 'package:purchases_flutter/purchases_flutter.dart' as rc;
 
 import 'purchases_service.dart';
 
-/// RevenueCat ile "Reklamları kaldır" (entitlement: no_ads).
+/// RevenueCat ile satın almalar.
+/// - Ürün "Reklamları kaldır": offering içindeki lifetime paket, entitlement no_ads
+/// - Premium: offering içindeki monthly paket, entitlement premium (reklamları da kaldırır)
 /// Herkese açık SDK anahtarları --dart-define RC_KEY_IOS / RC_KEY_ANDROID ile verilir.
 class RevenueCatService implements PurchasesService {
-  static const entitlement = 'no_ads';
+  static const noAdsEntitlement = 'no_ads';
+  static const premiumEntitlement = 'premium';
   static const _keyIos = String.fromEnvironment('RC_KEY_IOS');
   static const _keyAndroid = String.fromEnvironment('RC_KEY_ANDROID');
 
   static String get apiKey => Platform.isIOS ? _keyIos : _keyAndroid;
   static bool get configured => apiKey.isNotEmpty;
 
-  rc.Package? _package;
-  bool _noAds = false;
+  rc.Package? _lifetime;
+  rc.Package? _monthly;
+  bool _noAdsOwned = false;
+  bool _premium = false;
   bool _ok = false;
 
   @override
-  bool get canBuy => _ok && _package != null && !_noAds;
+  bool get canBuy => _ok && _lifetime != null && !noAds;
   @override
-  String get price => _package?.storeProduct.priceString ?? '';
+  String get price => _lifetime?.storeProduct.priceString ?? '';
   @override
-  bool get noAds => _noAds;
+  bool get canSubscribe => _ok && _monthly != null && !_premium;
+  @override
+  String get premiumPrice => _monthly?.storeProduct.priceString ?? '';
+  @override
+  bool get noAds => _noAdsOwned || _premium;
+  @override
+  bool get premium => _premium;
 
-  void _apply(rc.CustomerInfo info) => _noAds = info.entitlements.active.containsKey(entitlement);
+  void _apply(rc.CustomerInfo info) {
+    final active = info.entitlements.active;
+    _noAdsOwned = active.containsKey(noAdsEntitlement);
+    _premium = active.containsKey(premiumEntitlement);
+  }
+
+  PurchaseResult _result({bool ok = false, bool cancelled = false}) =>
+      PurchaseResult(ok: ok, cancelled: cancelled, noAds: noAds, premium: _premium);
 
   @override
   Future<void> init() async {
@@ -36,32 +54,36 @@ class RevenueCatService implements PurchasesService {
       _ok = true;
       _apply(await rc.Purchases.getCustomerInfo());
       rc.Purchases.addCustomerInfoUpdateListener(_apply);
-      final offerings = await rc.Purchases.getOfferings();
-      final cur = offerings.current;
-      _package = cur?.lifetime ?? (cur != null && cur.availablePackages.isNotEmpty ? cur.availablePackages.first : null);
+      final cur = (await rc.Purchases.getOfferings()).current;
+      _lifetime = cur?.lifetime;
+      _monthly = cur?.monthly;
     } catch (_) {}
   }
 
-  @override
-  Future<PurchaseResult> buyNoAds() async {
-    final p = _package;
-    if (p == null) return const PurchaseResult();
+  Future<PurchaseResult> _buy(rc.Package? p, bool Function() owned) async {
+    if (p == null) return _result();
     try {
       final r = await rc.Purchases.purchasePackage(p);
       _apply(r.customerInfo);
-      return PurchaseResult(ok: _noAds, noAds: _noAds);
+      return _result(ok: owned());
     } on PlatformException catch (e) {
       final cancelled = rc.PurchasesErrorHelper.getErrorCode(e) == rc.PurchasesErrorCode.purchaseCancelledError;
-      return PurchaseResult(cancelled: cancelled, noAds: _noAds);
+      return _result(cancelled: cancelled);
     }
   }
 
   @override
+  Future<PurchaseResult> buyNoAds() => _buy(_lifetime, () => noAds);
+
+  @override
+  Future<PurchaseResult> buyPremium() => _buy(_monthly, () => _premium);
+
+  @override
   Future<PurchaseResult> restore() async {
-    if (!_ok) return const PurchaseResult();
+    if (!_ok) return _result();
     try {
       _apply(await rc.Purchases.restorePurchases());
     } catch (_) {}
-    return PurchaseResult(ok: _noAds, noAds: _noAds);
+    return _result(ok: noAds || _premium);
   }
 }

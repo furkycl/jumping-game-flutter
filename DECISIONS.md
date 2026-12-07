@@ -28,3 +28,8 @@ Her kararın nedeni burada. Değiştirmek istediğin satırı söylemen yeterli.
 | 2026-12-07 | Mağaza adı: Türkçe "Kasaba Parkuru", İngilizce "Town Parkour" | Kullanıcı kararı. Uygulama simgesi altındaki ad da cihaz diline göre değişir (Android values-tr, iOS tr.lproj). |
 | 2026-12-07 | Firestore konumu eur3 (Avrupa), Realtime Database europe-west1 | Ana kitle Türkiye ve Avrupa; GDPR açısından veriler AB'de kalır. Konum sonradan değiştirilemez. |
 | 2026-12-07 | Google Analytics ve Gemini Firebase projesinde kapalı | Gizlilik metni sade kalsın; şu an ihtiyaç yok. |
+| 2026-12-07 | Premium: aylık abonelik, ABD fiyatı 9,99 $; diğer ülkelerde mağazanın yerel fiyatı | Kullanıcı kararı. İçerik: 6 özel karakter (3'ü kız oyunculara, 3'ü erkek oyunculara yönelik tasarım, herkes kullanabilir), 6 ışıltı efekti (online yarışta rakipler de görür), reklamsız oyun. RevenueCat entitlement `premium`, offering içinde `monthly` paket. |
+| 2026-12-07 | "Reklamları kaldır" tek seferlik ürünü kalıyor | Abonelik istemeyen ama reklam görmek istemeyen oyuncu için. Premium zaten reklamsız. |
+| 2026-12-07 | Premium yalnız uygulamada satın alınır; web'de satın alma yok | Web'de ödeme altyapısı yok. claude.ai önizlemesinde denemek için Premium açık. |
+| 2026-12-07 | Premium karakterler ilk açılışı yavaşlatmasın diye yalnız seçilince kurulur (`roster.js`) | 10 karakterin hepsini açılışta kurmak menüyü geciktirirdi. |
+| 2026-12-07 | Yayın: tüm ülkeler. Çin anakarası hariç | Çin App Store'unda oyunlar için devlet oyun lisansı (ISBN) gerekir ve Firebase/AdMob orada erişilemez. Diğer tüm ülkelerde mağaza, reklam ve çevrimiçi altyapı çalışır. |

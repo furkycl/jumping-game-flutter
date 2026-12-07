@@ -7,23 +7,23 @@ const PI = Math.PI;
 export const DIM = { foot: 0.075, shin: 0.42, thigh: 0.43, spine: 0.2, chest: 0.27, neck: 0.075, hipW: 0.095, shX: 0.185, ua: 0.29, fa: 0.25 };
 export const HIP_Y = DIM.foot + DIM.shin + DIM.thigh;
 
-function std(color, o = {}) {
+export function std(color, o = {}) {
   const m = new THREE.MeshStandardMaterial({ color, roughness: o.r ?? 0.6, metalness: o.m ?? 0, emissive: o.e ?? 0, emissiveIntensity: o.ei ?? 1 });
   if (o.fabric) { const t = tex('fabric', 256); m.normalMap = t.normalMap; m.normalScale = new THREE.Vector2(0.35, 0.35); m.normalMap.repeat.set(3, 3); }
   if (o.brushed) { const t = tex('metal', 256); m.roughnessMap = t.roughnessMap; m.normalMap = t.normalMap; m.normalScale = new THREE.Vector2(0.15, 0.15); }
   return m;
 }
-const G = (name, p = [0, 0, 0]) => { const g = new THREE.Group(); g.name = name; g.position.set(...p); return g; };
-function M(geo, mat, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1]) {
+export const G = (name, p = [0, 0, 0]) => { const g = new THREE.Group(); g.name = name; g.position.set(...p); return g; };
+export function M(geo, mat, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1]) {
   const m = new THREE.Mesh(geo, mat); m.position.set(...p); m.rotation.set(...r); m.scale.set(...s); m.castShadow = true; m.receiveShadow = true; return m;
 }
-const S = (r, w = 24, h = 16) => new THREE.SphereGeometry(r, w, h);
+export const S = (r, w = 24, h = 16) => new THREE.SphereGeometry(r, w, h);
 // tepeden aşağı uzanan konik uzuv
-const limbGeo = (len, r0, r1, seg = 18) => { const g = new THREE.CylinderGeometry(r0, r1, len, seg, 4); g.translate(0, -len / 2, 0); return g; };
+export const limbGeo = (len, r0, r1, seg = 18) => { const g = new THREE.CylinderGeometry(r0, r1, len, seg, 4); g.translate(0, -len / 2, 0); return g; };
 // profil eğrisinden döndürülmüş gövde (pts: [r, y])
-const lathe = (pts, seg = 28) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+export const lathe = (pts, seg = 28) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
 
-function skeleton(name) {
+export function skeleton(name) {
   const j = {};
   const root = G(name);
   j.hips = G('hips', [0, HIP_Y, 0]); root.add(j.hips);
@@ -43,7 +43,7 @@ function skeleton(name) {
 }
 
 // ortak beden parçaları
-function body(j, m) {
+export function body(j, m) {
   // pelvis
   j.hips.add(M(lathe([[0.001, -0.09], [0.12, -0.08], [0.15, -0.02], [0.145, 0.05], [0.13, 0.09], [0.001, 0.1]]), m.pelvis, [0, 0, 0], [0, 0, 0], [1, 1, 0.72]));
   // karın + göğüs
@@ -72,18 +72,21 @@ function body(j, m) {
     ft.add(M(new THREE.BoxGeometry(0.1, 0.022, 0.25), m.sole, [0, -0.066, 0.06]));
   }
 }
-function face(head, skin, o = {}) {
+export function face(head, skin, o = {}) {
   head.add(M(S(0.105, 32, 24), skin, [0, 0.11, 0.005], [0, 0, 0], [0.92, 1.12, 1.0]));
   head.add(M(S(0.06), skin, [0, 0.045, 0.035], [0, 0, 0], [1.0, 0.85, 1.0])); // çene
   head.add(M(new THREE.ConeGeometry(0.018, 0.045, 10), skin, [0, 0.1, 0.105], [PI / 2 - 0.25, 0, 0])); // burun
   const eyeW = std(0xf2efe8, { r: 0.3 }), iris = std(o.iris ?? 0x4a3420, { r: 0.2 });
+  const ey = o.eye ?? 1;
   for (const sx of [1, -1]) {
-    head.add(M(S(0.016), eyeW, [0.036 * sx, 0.13, 0.088]));
-    head.add(M(S(0.0085), iris, [0.036 * sx, 0.13, 0.101]));
+    head.add(M(S(0.016 * ey), eyeW, [0.036 * sx, 0.13, 0.088]));
+    head.add(M(S(0.0085 * ey), iris, [0.036 * sx, 0.13, 0.101 + 0.002 * (ey - 1) * 4]));
+    if (o.lash) for (let k = 0; k < 3; k++) head.add(M(new THREE.BoxGeometry(0.004, 0.012, 0.003), std(0x15100c, { r: 0.9 }), [(0.036 + 0.012 * (k - 1)) * sx + 0.006 * sx, 0.146, 0.1], [0.3, 0, (0.4 + k * 0.25) * sx]));
+    if (o.blush) head.add(M(S(0.018), std(o.blush, { r: 0.9 }), [0.058 * sx, 0.092, 0.075], [0, 0, 0], [1, 0.6, 0.35]));
     head.add(M(new THREE.BoxGeometry(0.035, 0.007, 0.012), std(o.brow ?? 0x2a1d14, { r: 0.9 }), [0.037 * sx, 0.155, 0.098], [0, 0, -0.12 * sx]));
     head.add(M(S(0.018), skin, [0.098 * sx, 0.11, 0.0], [0, 0, 0], [0.5, 1, 0.8])); // kulak
   }
-  head.add(M(new THREE.TorusGeometry(0.022, 0.0045, 6, 14, PI * 0.8), std(0x8a4a42, { r: 0.6 }), [0, 0.066, 0.094], [0.2, 0, PI + PI * 0.1]));
+  head.add(M(new THREE.TorusGeometry(0.022, 0.0045, 6, 14, PI * 0.8), std(o.lips ?? 0x8a4a42, { r: 0.45 }), [0, 0.066, 0.094], [0.2, 0, PI + PI * 0.1]));
 }
 
 // ───────── 1. Şövalye ─────────

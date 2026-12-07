@@ -30,6 +30,9 @@ class NativeBridge {
         'noAds': purchases.noAds,
         'canBuy': purchases.canBuy,
         'price': purchases.price,
+        'premium': purchases.premium,
+        'canSub': purchases.canSubscribe,
+        'premiumPrice': purchases.premiumPrice,
         'adsReady': ads.ready && !purchases.noAds,
       };
 
@@ -69,6 +72,11 @@ class NativeBridge {
         await pushState();
       case 'buyNoAds':
         final r = await purchases.buyNoAds();
+        _applyNoAds();
+        await _resolve(id, r.toJson());
+        await pushState();
+      case 'buyPremium':
+        final r = await purchases.buyPremium();
         _applyNoAds();
         await _resolve(id, r.toJson());
         await pushState();
