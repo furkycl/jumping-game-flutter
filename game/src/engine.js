@@ -2,14 +2,15 @@
 import { _t, _tf, LANG } from './i18n.js';
 import * as THREE from 'three';
 import { Env, WORLDS } from './world.js';
-import { buildCharacters, buildCharacter } from './chars.js';
+import { ROSTER, buildChar, charIndex } from './roster.js';
+import { Trail, FX } from './fx.js';
 import { Animator } from './anim.js';
 import { tex, pbr, texBox, texCyl } from './textures.js';
 import { makeLevels } from './levels.js';
 import { makeTracks } from './tracks.js';
 
 export const LEVELS = [...makeLevels(), ...makeTracks()];
-export const CHAR_STYLE = [{ heavy: 0.5, arm: 0.8 }, { heavy: 0, arm: 1 }, { heavy: -0.1, arm: 1.15 }, { heavy: 0.2, arm: 0.85 }];
+
 const GRAV = 28, FALL = 1.12, JUMP = 10, SPEED = 6.5, PADV = 17.5, PR = 0.3, PH = 1.6, DT = 1 / 120;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const phaseOn = (t, per, on0, onD) => per <= 0 ? true : ((((t - on0) % per) + per) % per) < onD;
@@ -19,14 +20,18 @@ export function createGame({ canvas, quality = 1, coarse = false, onEvent = () =
   const R = new THREE.WebGLRenderer({ canvas, antialias: quality === 0, powerPreference: 'high-performance' });
   R.toneMapping = THREE.ACESFilmicToneMapping; R.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
+  const trail = new Trail(scene); let clock = 0;
   const cam = new THREE.PerspectiveCamera(55, 1, 0.1, 3000);
   const env = new Env(R, scene, cam, quality);
 
   // ── karakterler (oyuncu + hayalet)
-  const CH = buildCharacters(), GH = buildCharacters();
-  CH.forEach((c, i) => { c.an = new Animator(c, CHAR_STYLE[i]); });
-  GH.forEach((c, i) => { c.an = new Animator(c, CHAR_STYLE[i]); c.root.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.3; o.material.depthWrite = false; o.castShadow = false; } }); });
-  let charIdx = 0, player = CH[0];
+  // Karakterler gerektiğinde kurulur ve saklanır (oyuncu ve yarı saydam hayalet ayrı kopyalar)
+  const CH = [], GH = [];
+  const getCh = i => { i = charIndex(i); if (!CH[i]) { const c = buildChar(i); c.an = new Animator(c, ROSTER[i].style); hookSteps(c); CH[i] = c; } return CH[i]; };
+  const getGh = i => { i = charIndex(i); if (!GH[i]) { const c = buildChar(i); c.an = new Animator(c, ROSTER[i].style);
+    c.root.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.3; o.material.depthWrite = false; o.castShadow = false; } }); GH[i] = c; } return GH[i]; };
+  let hookSteps = () => {};
+  let charIdx = 0, player = null;
 
   // ── ses (sentez)
   let AC = null, noiseBuf = null, windNode = null, master = null, soundOn = true;
@@ -93,7 +98,8 @@ export function createGame({ canvas, quality = 1, coarse = false, onEvent = () =
   const dust = []; const dustMat = () => MC('dustm' + (L ? L.w : 0), () => new THREE.SpriteMaterial({ map: softTex(), color: [0xb9a98a, 0xd9a878, 0xf4f8ff][L ? L.w : 0], transparent: true, depthWrite: false, opacity: 0.6 }));
   function puff(pos, n, spd, size = 0.35) { for (let i = 0; i < n; i++) { const s = new THREE.Sprite(dustMat()); s.material = dustMat().clone(); s.position.copy(pos).add(new THREE.Vector3((Math.random() - 0.5) * 0.4, 0.05, (Math.random() - 0.5) * 0.4)); s.scale.setScalar(size);
     s.userData = { v: new THREE.Vector3((Math.random() - 0.5) * spd, Math.random() * spd * 0.5, (Math.random() - 0.5) * spd), life: 0.6 + Math.random() * 0.4, age: 0, size }; world.add(s); dust.push(s); } }
-  CH.forEach(c => { c.an.onStep = (f, k) => { if (c === player && mode === 'play' && P.g) { SFX.step(k); if (k > 0.6 && Math.random() < 0.7) puff(P.p, 1, 0.8, 0.25); } }; });
+  hookSteps = c => { c.an.onStep = (f, k) => { if (c === player && mode === 'play' && P.g) { SFX.step(k); if (k > 0.6 && Math.random() < 0.7) puff(P.p, 1, 0.8, 0.25); } }; };
+  player = getCh(0);
 
   function clearWorld() { if (world) { scene.remove(world); world.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } world = new THREE.Group(); scene.add(world); ents = []; dust.length = 0; }
 
@@ -257,7 +263,7 @@ export function createGame({ canvas, quality = 1, coarse = false, onEvent = () =
       t = 0; runT = 0; started = false; finished = false; deaths = 0; hasKey = false; solved = false; cSeq = 0; rec = []; recT = 0; spawnParity = 0;
       spawn.set(0, 0, 0); for (const e of ents) if (e.s.t === 'cp') { e.on = false; e.flag.material.color.set(0x8a939e); }
       GH.forEach(c => { if (c.root.parent) c.root.parent.remove(c.root); }); ghostChar = null;
-      if (ghost && ghost.f && ghost.f.length > 10) { ghostChar = GH[clamp(ghost.c | 0, 0, 3)]; scene.add(ghostChar.root); ghostChar.root.visible = false; }
+      if (ghost && ghost.f && ghost.f.length > 10) { ghostChar = getGh(ghost.c); scene.add(ghostChar.root); ghostChar.root.visible = false; }
       for (const e of ents) if (e.s.t === 'kbr' || e.s.t === 'sbr') setBridge(e, false);
       for (const e of ents) if (e.s.t === 'key') e.m.visible = true;
       ev('tip', { text: L.tip }); ev('deaths', { n: 0 });
@@ -345,7 +351,7 @@ export function createGame({ canvas, quality = 1, coarse = false, onEvent = () =
     P.stun -= dt; P.jb -= dt; P.portalCd -= dt;
     // zıplama
     if (P.jb > 0 && (P.g || t - P.lastG < 0.1) && P.stun <= 0) {
-      v.y = JUMP + Math.max(0, P.platV.y); v.x += P.platV.x * 0.7; v.z += P.platV.z * 0.7; P.g = false; P.lastG = -9; P.jb = 0; P.padB = false; SFX.jump();
+      v.y = JUMP + Math.max(0, P.platV.y); v.x += P.platV.x * 0.7; v.z += P.platV.z * 0.7; P.g = false; P.lastG = -9; P.jb = 0; P.padB = false; SFX.jump(); trail.burst(P.p, 10);
       if (L.ents.some(s => s.t === 'sw')) { parity ^= 1; SFX.swap(); } }
     if (!P.held && !P.padB && v.y > 4.5) v.y = 4.5;
     // rüzgâr
@@ -421,7 +427,7 @@ export function createGame({ canvas, quality = 1, coarse = false, onEvent = () =
     }
   }
   function finish() {
-    finished = true; P.v.set(0, 0, 0); SFX.win(); confetti();
+    finished = true; P.v.set(0, 0, 0); SFX.win(); confetti(); trail.burst(P.p, 80);
     ev('finish', { level: li, time: +runT.toFixed(3), deaths, ghost: { c: charIdx, f: rec } });
   }
   let conf = [];
@@ -492,12 +498,14 @@ export function createGame({ canvas, quality = 1, coarse = false, onEvent = () =
     if (mode !== 'play' || paused) player.an.update(dt, { speed: 0, g: true, vy: 0, win: mode === 'menu' && false, turn: 0, slide: 0 });
     else player.an.update(dt, { speed: P.g ? sp : sp, g: P.g, vy: P.v.y, hit: P.stun > 0, win: finished, turn: P.turn, slide: P.g && P.gEnt && P.gEnt.s.ice && sp > 2 && Math.abs(df) > 0.4 ? 1 : (P.g && P.gEnt && P.gEnt.s.ice ? 0.4 : 0), wind: local * Math.cos(player.root.rotation.y) });
     if (P.stun > 0 && mode === 'play') player.root.rotation.y += dt * 10;
+    clock += dt; if (player.tick) player.tick(clock);
+    trail.update(dt, P.p, mode === 'play' && !paused ? sp : 0);
     // hayalet
     if (ghostChar && ghost) { const f = ghost.f, n = Math.floor(f.length / 5); const i = Math.min(n - 1, runT / 0.05), a = Math.floor(i), b = Math.min(n - 1, a + 1), k = i - a;
       ghostChar.root.visible = started && mode === 'play' && n > 1;
       if (n > 1) { const gx = f[a * 5] + (f[b * 5] - f[a * 5]) * k, gy = f[a * 5 + 1] + (f[b * 5 + 1] - f[a * 5 + 1]) * k, gz = f[a * 5 + 2] + (f[b * 5 + 2] - f[a * 5 + 2]) * k;
         const gsp = Math.hypot(f[b * 5] - f[a * 5], f[b * 5 + 2] - f[a * 5 + 2]) / 0.05, gvy = (f[b * 5 + 1] - f[a * 5 + 1]) / 0.05;
-        ghostChar.root.position.set(gx, gy, gz); ghostChar.root.rotation.y = f[a * 5 + 3]; ghostChar.an.update(dt, { speed: gsp, g: !!f[a * 5 + 4], vy: gvy, turn: 0, slide: 0, win: a >= n - 1 }); } }
+        ghostChar.root.position.set(gx, gy, gz); ghostChar.root.rotation.y = f[a * 5 + 3]; if (ghostChar.tick) ghostChar.tick(clock); ghostChar.an.update(dt, { speed: gsp, g: !!f[a * 5 + 4], vy: gvy, turn: 0, slide: 0, win: a >= n - 1 }); } }
     visuals(dt); updRemotes(dt);
     // kamera
     const target = P.p.clone().add(new THREE.Vector3(0, 1.35, 0));
@@ -529,32 +537,36 @@ export function createGame({ canvas, quality = 1, coarse = false, onEvent = () =
     for (const r of list) {
       seen.add(r.id); let o = remotes.get(r.id);
       if (!o || o.ch !== r.ch) {
-        if (o) scene.remove(o.c.root);
-        const c = buildCharacter(clamp(r.ch | 0, 0, 3)); c.an = new Animator(c, CHAR_STYLE[clamp(r.ch | 0, 0, 3)]);
+        if (o) { scene.remove(o.c.root); if (o.trail) o.trail.dispose(); }
+        const c = buildChar(r.ch); c.an = new Animator(c, ROSTER[charIndex(r.ch)].style);
         c.root.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = 0.75; } });
         o = { c, ch: r.ch, pos: new THREE.Vector3(r.x, r.y, r.z), tgt: new THREE.Vector3(r.x, r.y, r.z), f: r.f || 0, g: 1, vy: 0, sp: 0, name: '' };
         scene.add(c.root); remotes.set(r.id, o);
       }
+      if ((r.fx | 0) && !o.trail) o.trail = new Trail(scene, 120);
+      if (o.trail) o.trail.set(r.fx | 0);
       if (o.name !== r.name) { if (o.tag) o.c.root.remove(o.tag); o.tag = nameTag(r.name || _t('Oyuncu'), r.done ? '#ffc83d' : '#ffffff'); o.c.root.add(o.tag); o.name = r.name; }
       const nt = new THREE.Vector3(+r.x || 0, +r.y || 0, +r.z || 0); o.sp = Math.min(20, nt.distanceTo(o.tgt) * 10); o.tgt.copy(nt); o.f = +r.f || 0; o.g = r.g; o.vy = +r.vy || 0; o.done = r.done;
     }
-    for (const [id, o] of remotes) if (!seen.has(id)) { scene.remove(o.c.root); remotes.delete(id); }
+    for (const [id, o] of remotes) if (!seen.has(id)) { scene.remove(o.c.root); if (o.trail) o.trail.dispose(); remotes.delete(id); }
   }
   function updRemotes(dt) {
     for (const o of remotes.values()) {
       const d = o.pos.distanceTo(o.tgt); if (d > 6) o.pos.copy(o.tgt); else o.pos.lerp(o.tgt, 1 - Math.exp(-dt * 12));
       o.c.root.position.copy(o.pos); let df = o.f - o.c.root.rotation.y; df = Math.atan2(Math.sin(df), Math.cos(df)); o.c.root.rotation.y += df * Math.min(1, dt * 10);
+      if (o.c.tick) o.c.tick(clock); if (o.trail) o.trail.update(dt, o.pos, o.sp);
       o.c.an.update(dt, { speed: o.g ? Math.min(7, o.sp) : o.sp, g: !!o.g, vy: o.vy, turn: 0, slide: 0, win: !!o.done });
     }
   }
   function size() { const w = innerWidth, h = innerHeight; env.resize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   addEventListener('resize', size); size();
 
-  function setChar(i) { if (player.root.parent) player.root.parent.remove(player.root); charIdx = i; player = CH[i]; scene.add(player.root); player.root.position.copy(P.p); }
+  function setFx(i) { trail.set(i); }
+  function setChar(i) { if (player.root.parent) player.root.parent.remove(player.root); charIdx = charIndex(i); player = getCh(charIdx); scene.add(player.root); player.root.position.copy(P.p); }
   build(0); requestAnimationFrame(frame);
 
   return {
-    LEVELS, CH, input, P, solidNow, hazardAt, step, jumpPress, jumpRelease, ac, ambience,
+    LEVELS, input, setFx, P, solidNow, hazardAt, step, jumpPress, jumpRelease, ac, ambience,
     load(i) { build(i); },
     play(i, opts = {}) { raceAt = opts.raceAt || 0; build(i); mode = 'play'; paused = false; input.yaw = 0; input.pitch = 0.38; P.face = Math.PI; player.root.rotation.y = Math.PI; acc = 0; last = performance.now(); ambience(L.w); },
     menu(i) { raceAt = 0; setRemotes([]); build(i ?? li); mode = 'menu'; paused = false; P.face = 0; player.root.rotation.y = 0; },

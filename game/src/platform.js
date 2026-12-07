@@ -42,7 +42,7 @@ let completions = 0, lastAdAt = Date.now();
 
 export const platform = {
   isApp: HOST,
-  state: { noAds: false, price: '', canBuy: false, adsReady: false },
+  state: { noAds: false, price: '', canBuy: false, adsReady: false, premium: false, premiumPrice: '', canSub: false },
   onState(f) { listeners.add(f); return () => listeners.delete(f); },
   init() { loadWebAds(); send('ready'); },
   get adsEnabled() { return !this.state.noAds && (HOST || !!CONFIG.adsenseClient); },
@@ -67,6 +67,7 @@ export const platform = {
   rewardedAvailable() { return HOST ? !!this.state.adsReady : !!(CONFIG.adsenseClient && window.adBreak); },
   banner(show) { if (HOST) send('banner', { show: !!show && !this.state.noAds }); },
   buyNoAds() { return call('buyNoAds', {}, 180000); },
+  buyPremium() { return call('buyPremium', {}, 180000); },
   restore() { return call('restore', {}, 60000); },
   privacyOptions() { return call('privacyOptions'); },
   haptic(kind = 'light') { if (localStorage.getItem('kp2_hap') === 'false') return; if (HOST) send('haptic', { kind }); else try { navigator.vibrate && navigator.vibrate(kind === 'heavy' ? 30 : 12); } catch {} },

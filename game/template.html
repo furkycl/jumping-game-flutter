@@ -82,6 +82,20 @@ tr.me td{background:rgba(255,90,60,.14);font-weight:700}.rk{width:2.2em;font-wei
 .srow input{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);padding:0 12px;max-width:60%}
 .tog{width:56px;height:32px;border-radius:999px;border:0;background:rgba(255,255,255,.18);position:relative;flex:none}
 .tog::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}
+
+.chars{flex-wrap:wrap}.chars button.prem{border-color:rgba(255,200,61,.45)}
+.crown{margin-left:6px;font-size:13px;color:#ffc83d}.crown.lk{filter:grayscale(.2);opacity:.85}
+.fxrow{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;margin-top:6px;scrollbar-width:none}.fxrow::-webkit-scrollbar{display:none}
+.fxrow button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:rgba(255,255,255,.06);font-weight:700;font-size:14px;white-space:nowrap}
+.fxrow button[aria-pressed=true]{border-color:#ffc83d;background:rgba(255,200,61,.16)}
+.prem-ib{border-color:rgba(255,200,61,.7);color:#ffc83d;background:rgba(255,200,61,.12)}
+.premc .phero{position:relative;text-align:center;padding:18px 0 6px;overflow:hidden;border-radius:18px;background:linear-gradient(160deg,#3a1d6e,#1a1030 60%,#0f1626)}
+.premc .pglow{position:absolute;inset:-40%;background:conic-gradient(from 0deg,#ff5ed2,#ffc83d,#39ff9e,#2ee6ff,#b04bff,#ff5ed2);opacity:.22;filter:blur(30px);animation:spin 9s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+.premc .pcrown{position:relative;width:54px;height:54px;fill:#ffc83d;filter:drop-shadow(0 0 12px rgba(255,200,61,.8))}
+.premc .phero h2,.premc .phero p{position:relative;margin:4px 0}
+.pprice{text-align:center;font-size:22px;font-weight:800;margin:10px 0 0}
+.legalsm{font-size:12px;line-height:1.45;color:var(--mut);text-align:center}
 .qual.lang{margin:0;flex:none;width:auto}.qual.lang button{min-width:96px}
 .tog[aria-checked=true]{background:var(--acc)}.tog[aria-checked=true]::after{left:27px}
 .btn.danger{background:rgba(239,68,68,.18);color:#fecaca}.btn.link{background:transparent;text-decoration:underline;min-height:44px;padding:0 10px;font-weight:600;font-size:15px}
@@ -107,8 +121,9 @@ tr.me td{background:rgba(255,90,60,.14);font-weight:700}.rk{width:2.2em;font-wei
 <div id="toast"></div><div id="tip" hidden></div>
 
 <div class="ov" id="menu" hidden><div class="card home">
- <div class="topbar"><h1>Kasaba Parkuru</h1><div class="tb"><button class="ib" id="shopBtn" aria-label="Reklamsız" hidden><svg viewBox="0 0 24 24"><path d="M6 7h12l-1.2 12.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8L6 7Zm3 0V6a3 3 0 0 1 6 0v1"/></svg></button><button class="ib" id="setBtn" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button></div></div>
+ <div class="topbar"><h1>Kasaba Parkuru</h1><div class="tb"><button class="ib prem-ib" id="premBtn" aria-label="Premium"><svg viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8Z"/></svg></button><button class="ib" id="shopBtn" aria-label="Reklamsız" hidden><svg viewBox="0 0 24 24"><path d="M6 7h12l-1.2 12.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8L6 7Zm3 0V6a3 3 0 0 1 6 0v1"/></svg></button><button class="ib" id="setBtn" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button></div></div>
  <div class="chars" id="chars" role="group" aria-label="Karakter"></div>
+ <div class="fxrow" id="fxRow" role="group" aria-label="Işıltı efekti"></div>
  <button class="btn pri big" id="play">Oyna</button>
  <div class="modes">
   <button class="mode" id="levelsBtn"><b>Bölümler</b><span id="totalLine"></span></button>
@@ -139,6 +154,22 @@ tr.me td{background:rgba(255,90,60,.14);font-weight:700}.rk{width:2.2em;font-wei
  <div class="lbl">Gizlilik</div><div class="row" style="margin-top:4px"><button class="btn" id="sPrivacy">Gizlilik politikası</button><button class="btn" id="sTerms">Kullanım şartları</button><button class="btn" id="sAdPrefs" hidden>Reklam izinleri</button></div>
  <div class="row"><button class="btn danger" id="sDelete">Verilerimi sil</button></div>
  <p class="sm" id="sVer"></p>
+</div></div>
+
+<div class="ov" id="prem" hidden><div class="card shop premc" style="width:min(480px,100%)">
+ <div class="phero"><div class="pglow"></div><svg viewBox="0 0 24 24" class="pcrown" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8Z"/></svg><h2>Premium</h2><p class="sub">Özel karakterler ve ışıltılarla öne çık.</p></div>
+ <ul class="ben">
+  <li>6 özel karakter: Yıldız, Peri, Kaykaycı, Astronot, Samuray ve Siber Ninja</li>
+  <li>6 ışıltı efekti; online yarışta herkes görür</li>
+  <li>Hiç reklam yok (ödüllü reklamlar istersen açık kalır)</li>
+  <li>Yeni Premium karakterler geldikçe otomatik açılır</li>
+ </ul>
+ <p class="pprice" id="premPrice"></p>
+ <button class="btn pri big" id="premBuy">Premium'a geç</button>
+ <p class="sm" id="premNote" hidden></p>
+ <p class="sm legalsm" id="premLegal">Aylık abonelik. Ödeme, satın almayı onayladığında mağaza hesabından alınır. Abonelik, dönem bitmeden en az 24 saat önce iptal edilmezse her ay otomatik yenilenir. Aboneliğini mağaza hesabının ayarlarından yönetebilir ve istediğin zaman iptal edebilirsin.</p>
+ <div class="row" style="justify-content:center"><button class="btn link" id="premRestore">Geri yükle</button><button class="btn link" id="premTerms">Kullanım şartları</button><button class="btn link" id="premPrivacy">Gizlilik politikası</button></div>
+ <div class="row" style="justify-content:center"><button class="btn" id="premClose">Şimdi değil</button></div>
 </div></div>
 
 <div class="ov" id="shop" hidden><div class="card shop" style="width:min(460px,100%)">

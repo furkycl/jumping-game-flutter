@@ -7,6 +7,8 @@ import { platform } from './platform.js';
 import { CONFIG } from './config.js';
 import { PRIVACY, TERMS } from './legal.js';
 import { backend } from './backend.js';
+import { ROSTER, CHAR_COUNT, charIndex, isPremiumChar } from './roster.js';
+import { FX, fxIndex } from './fx.js';
 translateDom();
 
 const $ = id => document.getElementById(id);
@@ -20,7 +22,13 @@ document.documentElement.classList.toggle('app', platform.isApp);
 const best = store.get('best', {}), ghosts = store.get('ghosts', {});
 let quality = store.get('q', coarse ? 1 : 2), ghostOn = store.get('ghost', true), charIdx = store.get('char', 0), selLevel = Math.min(store.get('sel', 0), LEVELS.length - 1), selWorld = selLevel >= 30 ? 3 : Math.floor(selLevel / 10);
 let soundOn = store.get('snd', true), hapOn = store.get('hap', true), skipped = store.get('skip', {});
-const DOTS = ['#9aa6b2', '#e9edf1', '#d9542b', '#3b2a6e'];
+const DOTS = ROSTER.map(r => r.dot);
+// Premium: uygulamada abonelikle açılır. claude.ai önizlemesinde denemek için açık.
+const PREVIEW = !!window.claude;
+const isPremium = () => !!platform.state.premium || PREVIEW;
+let fxIdx = fxIndex(store.get('fx', 0));
+const usableChar = i => (isPremiumChar(i) && !isPremium() ? 0 : charIndex(i));
+const usableFx = () => (isPremium() ? fxIdx : 0);
 const MED = [[_t("Altın"), 'var(--gold)'], [_t("Gümüş"), 'var(--silver)'], [_t('Bronz'), 'var(--bronze)'], [_t("Madalyasız"), 'transparent']];
 const medalOf = (i, s) => s == null ? -1 : s <= LEVELS[i].medals[0] ? 0 : s <= LEVELS[i].medals[1] ? 1 : s <= LEVELS[i].medals[2] ? 2 : 3;
 
@@ -29,7 +37,7 @@ const toast = m => { const el = $('toast'); el.textContent = m; el.classList.add
 const tip = m => { const el = $('tip'); el.textContent = m; el.style.opacity = 1; clearTimeout(tipT); tipT = setTimeout(() => el.style.opacity = 0, 8000); };
 
 const G = createGame({ canvas: $('c'), quality, coarse, onEvent });
-G.setChar(charIdx); G.setSound(soundOn);
+charIdx = usableChar(charIdx); G.setChar(charIdx); G.setFx(usableFx()); G.setSound(soundOn);
 if (__TEST__) { window.__kp = G; window.__mk = { makeDaily, makeEndless }; } // yalnız test derlemesinde
 
 function onEvent(e) {
@@ -48,7 +56,10 @@ G.onFrame(() => {
 // ───────── menü
 function unlocked(i) { return i === 0 || i >= 30 || best[i - 1] != null || !!skipped[i - 1]; }
 function renderMenu() {
-  $('chars').innerHTML = G.CH.map((c, i) => `<button data-c="${i}" aria-pressed="${i === charIdx}"><span class="dot" style="background:${DOTS[i]}"></span><span>${esc(c.ad)}</span></button>`).join('');
+  const lock = i => ROSTER[i].premium ? `<span class="crown${isPremium() ? '' : ' lk'}" aria-label="${_t('Premium')}">${isPremium() ? '★' : '🔒'}</span>` : '';
+  $('chars').innerHTML = ROSTER.map((c, i) => `<button data-c="${i}" aria-pressed="${i === charIdx}" class="${c.premium ? 'prem' : ''}"><span class="dot" style="background:${DOTS[i]}"></span><span>${esc(c.ad)}</span>${lock(i)}</button>`).join('');
+  $('fxRow').innerHTML = FX.map((f, i) => `<button data-f="${i}" aria-pressed="${i === usableFx()}" class="${i ? 'prem' : ''}">${esc(f.ad)}${i && !isPremium() ? ' <span class="crown lk">🔒</span>' : ''}</button>`).join('');
+  $('premBtn').hidden = !!platform.state.premium;
   $('worlds').innerHTML = GROUPS.map((w, i) => `<button data-w="${i}" aria-pressed="${i === selWorld}">${i < 3 ? (i + 1) + '. ' : ''}${esc(w.name)}</button>`).join('');
   const lv = []; const G0 = GROUPS[selWorld]; for (let i = G0.from; i < G0.to; i++) { const L = LEVELS[i], md = medalOf(i, best[i]);
     lv.push(`<button data-l="${i}" class="${i === selLevel ? 'sel' : ''}" ${unlocked(i) ? '' : 'disabled'} aria-label="${_t('Bölüm')} ${i + 1}: ${esc(L.name)}" title="${esc(L.name)}">${L.brain ? _t("<span class=\"br\">zekâ</span>") : L.track ? `<span class="br">${L.len} m</span>` : ''}${md >= 0 && md < 3 ? `<span class="m" style="background:${MED[md][1]}"></span>` : ''}<span class="n">${i + 1}</span><span class="t">${best[i] != null ? fmt(best[i]) + _t(" sn") : unlocked(i) ? esc(L.name) : 'kilitli'}</span></button>`); }
@@ -62,11 +73,16 @@ function renderMenu() {
   $('endlessLine').textContent = endlessBest ? _t("Rekorun ") + endlessBest + ' m' : _t("3 canla en uzağa");
   $('shopBtn').hidden = !(platform.isApp && platform.state.canBuy && !platform.state.noAds);
 }
-$('chars').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; charIdx = +b.dataset.c; store.set('char', charIdx); G.setChar(charIdx); renderMenu(); });
+$('chars').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.c;
+  if (isPremiumChar(i) && !isPremium()) { openPremium(); return; }
+  charIdx = i; store.set('char', charIdx); G.setChar(charIdx); renderMenu(); });
+$('fxRow').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.f;
+  if (i && !isPremium()) { openPremium(); return; }
+  fxIdx = i; store.set('fx', fxIdx); G.setFx(usableFx()); renderMenu(); });
 $('worlds').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; selWorld = +b.dataset.w; const first = GROUPS[selWorld].from; if (unlocked(first)) { selLevel = first; store.set('sel', selLevel); G.menu(selLevel); } renderMenu(); });
 $('lvls').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; selLevel = +b.dataset.l; store.set('sel', selLevel); G.menu(selLevel); renderMenu(); });
 $('qual').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; quality = +b.dataset.q; store.set('q', quality); G.setQuality(quality); renderMenu(); });
-const OVS = ['menu', 'levels', 'settings', 'shop', 'legal', 'confirm', 'onb', 'result', 'pause', 'board', 'lobby', 'raceRes'];
+const OVS = ['menu', 'levels', 'settings', 'prem', 'shop', 'legal', 'confirm', 'onb', 'result', 'pause', 'board', 'lobby', 'raceRes'];
 let cur = null; const stack = [];
 function show(id) { cur = id; stack.length = 0; for (const o of OVS) $(o).hidden = o !== id; platform.banner(id === 'menu' || id === 'levels'); }
 // Üst katman: altındaki ekranı hatırlar, kapatınca ona döner.
@@ -195,8 +211,8 @@ function renderBoard() {
   const rows = sorted(bTab); const agg = bTab[0] === 't' || bTab[0] === 'w'; const [a, b] = bTab === 'tot' ? [0, 30] : bTab[0] === 'w' ? [(+bTab[1]) * 10, (+bTab[1]) * 10 + 10] : [0, 0];
   if (!rows.length) { body.innerHTML = ''; note.textContent = _t("Henüz kimse burada süre bırakmadı. İlk sen ol!"); return; }
   body.innerHTML = `<table><thead><tr><th class="rk">#</th><th>${_t('Oyuncu')}</th><th>${_t('Karakter')}</th>${agg ? _t("<th class=\"r\">Bölüm</th>") : ''}<th class="r">${agg ? _t('Toplam') : _t("Süre")}</th></tr></thead><tbody>` +
-    rows.slice(0, 25).map((r, k) => { const ci = Math.max(0, Math.min(3, +r.c || 0)); const tm = agg ? fmt(sumB(r, a, b)) : fmt(+r.b[bTab]); const md = agg ? -1 : medalOf(+bTab, +r.b[bTab]);
-      return `<tr class="${r.id === me ? 'me' : ''}"><td class="rk">${k + 1}</td><td>${esc(names[r.id] || (r.id === me ? _t('Sen') : _t('Oyuncu')))}</td><td>${esc(G.CH[ci].ad)}</td>${agg ? `<td class="r">${cntB(r, a, b)}/${b - a}</td>` : ''}<td class="r">${md >= 0 && md < 3 ? `<span class="dot" style="display:inline-block;background:${MED[md][1]}"></span> ` : ''}${tm} sn</td></tr>`; }).join('') + '</tbody></table>';
+    rows.slice(0, 25).map((r, k) => { const ci = charIndex(+r.c || 0); const tm = agg ? fmt(sumB(r, a, b)) : fmt(+r.b[bTab]); const md = agg ? -1 : medalOf(+bTab, +r.b[bTab]);
+      return `<tr class="${r.id === me ? 'me' : ''}"><td class="rk">${k + 1}</td><td>${esc(names[r.id] || (r.id === me ? _t('Sen') : _t('Oyuncu')))}</td><td>${esc(ROSTER[ci].ad)}</td>${agg ? `<td class="r">${cntB(r, a, b)}/${b - a}</td>` : ''}<td class="r">${md >= 0 && md < 3 ? `<span class="dot" style="display:inline-block;background:${MED[md][1]}"></span> ` : ''}${tm} sn</td></tr>`; }).join('') + '</tbody></table>';
   note.textContent = (dbState === 'slow' ? _t("Tablo güncel olmayabilir. ") : '') + (writeOk ? (backend.kind === 'claude' ? _t("Tablo, bu sayfayı paylaştığın herkesle ortak. ") : _t("Tablo tüm oyuncularla ortak. ")) + _t("Toplamda önce bitirilen bölüm sayısına, sonra süreye bakılır.") : _t("Skorun tabloya yazılamadı: sayfanın sahibinden \"Katkıda bulunan\" erişimi iste."));
 }
 $('boardBtn').onclick = () => { show('board'); renderBoard(); };
@@ -274,7 +290,7 @@ function pickTrack() { return 30 + Math.floor(Math.random() * (LEVELS.length - 3
 
 function enterLobby() {
   if (!room) { renderLobby(); show('lobby'); return; }
-  inLobby = true; RACE.on = false; RACE.rid = null; RACE.startPerf = 0; myHost = null; seenHost = ''; $('cd').hidden = true; sendKp({ v: 2, st: 'lobby', ch: charIdx });
+  inLobby = true; RACE.on = false; RACE.rid = null; RACE.startPerf = 0; myHost = null; seenHost = ''; $('cd').hidden = true; sendKp({ v: 2, st: 'lobby', ch: charIdx, fx: usableFx() });
   G.menu(selLevel); $('hud').hidden = true; $('touch').hidden = true; show('lobby'); renderLobby();
   clearInterval(lobbyTimer); lobbyTimer = setInterval(onRoom, 300);
 }
@@ -291,8 +307,8 @@ function onRoom() {
         if (!myHost) myHost = { id: Math.random().toString(36).slice(2, 9), tr: pickTrack(), start: performance.now() + COUNTDOWN, ent: entNow, seq: 1 };
         else if (entNow.join() !== myHost.ent.join() && myHost.start - performance.now() > 3500) { myHost.ent = entNow; myHost.seq++; }
         const cd = Math.max(0, Math.round(myHost.start - performance.now()));
-        sendKp({ v: 2, st: 'lobby', ch: charIdx, host: { id: myHost.id, tr: myHost.tr, cd, ent: myHost.ent, seq: myHost.seq } });
-      } else if (myHost && myHost.start - performance.now() > 4500) { myHost = null; sendKp({ v: 2, st: 'lobby', ch: charIdx }); }
+        sendKp({ v: 2, st: 'lobby', ch: charIdx, fx: usableFx(), host: { id: myHost.id, tr: myHost.tr, cd, ent: myHost.ent, seq: myHost.seq } });
+      } else if (myHost && myHost.start - performance.now() > 4500) { myHost = null; sendKp({ v: 2, st: 'lobby', ch: charIdx, fx: usableFx() }); }
     }
     // duyuruyu bul (lider ya da herhangi bir duyurucu)
     const hosts = room.peers().filter(p => kpOf(p) && kpOf(p).st === 'lobby' && kpOf(p).host).sort((a, b) => a.peer < b.peer ? -1 : 1);
@@ -312,15 +328,15 @@ function startRace() {
   G.setGhost(null); G.play(RACE.tr, { raceAt: RACE.startPerf }); show(null);
   $('hud').hidden = false; $('touch').hidden = !coarse; $('tip').hidden = false; $('lvlName').textContent = _t("Yarış · ") + L.name; $('pb').hidden = true;
   tip(L.name + ' · ' + L.len + _t(" m. İlk bitiren kazanır!"));
-  sendKp({ v: 2, st: 'race', ch: charIdx, rid: RACE.rid, x: 0, y: 0, z: 0, f: Math.PI, g: 1 });
+  sendKp({ v: 2, st: 'race', ch: charIdx, fx: usableFx(), rid: RACE.rid, x: 0, y: 0, z: 0, f: Math.PI, g: 1 });
 }
 function updateRaceRows() {
   if (!room) return; const now = performance.now();
   raceRows = room.peers().filter(p => { const k = kpOf(p); return k && k.rid === RACE.rid && (k.st === 'race' || k.st === 'done'); })
-    .map(p => { const k = kpOf(p); return { peer: p.peer, me: p.sameTab, name: peerName(p), ch: k.ch | 0, done: k.st === 'done', ft: +k.ft || null, z: +k.z || 0, x: +k.x || 0, y: +k.y || 0, f: +k.f || 0, g: k.g ? 1 : 0, vy: +k.vy || 0, by: p.by }; });
+    .map(p => { const k = kpOf(p); return { peer: p.peer, me: p.sameTab, name: peerName(p), ch: k.ch | 0, fx: k.fx | 0, done: k.st === 'done', ft: +k.ft || null, z: +k.z || 0, x: +k.x || 0, y: +k.y || 0, f: +k.f || 0, g: k.g ? 1 : 0, vy: +k.vy || 0, by: p.by }; });
   if (RACE.done) raceRows.forEach(r => { if (r.me) { r.done = true; r.ft = RACE.ft; } });
   raceRows.sort((a, b) => (b.done - a.done) || (a.done ? a.ft - b.ft : a.z - b.z));
-  G.setRemotes(raceRows.filter(r => !r.me).map(r => ({ id: r.peer, ch: r.ch, x: r.x, y: r.y, z: r.z, f: r.f, g: r.g, vy: r.vy, name: r.name, done: r.done })));
+  G.setRemotes(raceRows.filter(r => !r.me).map(r => ({ id: r.peer, ch: r.ch, fx: r.fx, x: r.x, y: r.y, z: r.z, f: r.f, g: r.g, vy: r.vy, name: r.name, done: r.done })));
   const my = raceRows.findIndex(r => r.me);
   RACE.hud = raceRows.length ? _tf("Sıra {0}/{1}", my + 1, raceRows.length) : '';
   // yarış bitti mi? (herkes bitirdi ya da süre doldu)
@@ -334,12 +350,12 @@ function raceFrame() {
   if (left > 0) { cd.hidden = false; cd.textContent = left > 3 ? _t("Hazırlan") : Math.ceil(left); }
   else if (left > -0.8) { cd.hidden = false; cd.textContent = _t("BAŞLA!"); } else cd.hidden = true;
   const now = performance.now();
-  if (!RACE.done && now - RACE.lastSend > 66) { RACE.lastSend = now; const p = G.P.p; sendKp({ v: 2, st: 'race', ch: charIdx, rid: RACE.rid, x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), f: +G.P.face.toFixed(2), g: G.P.g ? 1 : 0, vy: +G.P.v.y.toFixed(1) }); }
-  if (!RACE.done && RACE.startPerf && now - RACE.startPerf > RACE.limit) { RACE.done = true; RACE.ft = null; sendKp({ v: 2, st: 'done', ch: charIdx, rid: RACE.rid, ft: 0 }); showRaceRes(); }
+  if (!RACE.done && now - RACE.lastSend > 66) { RACE.lastSend = now; const p = G.P.p; sendKp({ v: 2, st: 'race', ch: charIdx, fx: usableFx(), rid: RACE.rid, x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), f: +G.P.face.toFixed(2), g: G.P.g ? 1 : 0, vy: +G.P.v.y.toFixed(1) }); }
+  if (!RACE.done && RACE.startPerf && now - RACE.startPerf > RACE.limit) { RACE.done = true; RACE.ft = null; sendKp({ v: 2, st: 'done', ch: charIdx, fx: usableFx(), rid: RACE.rid, ft: 0 }); showRaceRes(); }
 }
 function raceFinished(e) {
   RACE.done = true; RACE.ft = e.time;
-  sendKp({ v: 2, st: 'done', ch: charIdx, rid: RACE.rid, ft: e.time, x: +G.P.p.x.toFixed(2), y: +G.P.p.y.toFixed(2), z: +G.P.p.z.toFixed(2) });
+  sendKp({ v: 2, st: 'done', ch: charIdx, fx: usableFx(), rid: RACE.rid, ft: e.time, x: +G.P.p.x.toFixed(2), y: +G.P.p.y.toFixed(2), z: +G.P.p.z.toFixed(2) });
   if (best[e.level] == null || e.time < best[e.level]) { best[e.level] = e.time; store.set('best', best); ghosts[e.level] = e.ghost; store.set('ghosts', ghosts); submit(); }
   const first = !raceRows.some(r => !r.me && r.done && r.ft && r.ft < e.time);
   toast(first ? _t("İlk sen bitirdin!") : 'Bitirdin!'); setTimeout(showRaceRes, 1200);
@@ -384,14 +400,14 @@ function renderLobby() {
   const left = RACE.rid && RACE.startPerf ? Math.ceil((RACE.startPerf - performance.now()) / 1000) : null;
   $('lbCount').textContent = left != null && left > 0 ? left : waiting.length >= 2 ? '…' : waiting.length + '/2';
   st.textContent = left != null && left > 0 ? _tf("Kilit açıldı! Yarış {0} sn içinde başlıyor: {1} ({2} m)", left, LEVELS[RACE.tr].name, LEVELS[RACE.tr].len) : waiting.length < 2 ? _t("Bekleme alanı kilitli. En az bir rakip daha bekleniyor; bir arkadaşını çağır, o da Online yarış'a girsin.") : _t("Yarış hazırlanıyor…");
-  list.innerHTML = waiting.map(p => `<li><span class="dot" style="background:${DOTS[kpOf(p).ch | 0] || '#888'}"></span>${esc(peerName(p))}<span class="sm" style="margin:0 0 0 auto">${esc(G.CH[(kpOf(p).ch | 0) % 4].ad)}</span></li>`).join('') +
+  list.innerHTML = waiting.map(p => `<li><span class="dot" style="background:${DOTS[kpOf(p).ch | 0] || '#888'}"></span>${esc(peerName(p))}<span class="sm" style="margin:0 0 0 auto">${esc(ROSTER[charIndex(kpOf(p).ch)].ad)}</span></li>`).join('') +
     (racing.length ? _tf("<li class=\"sm\">Şu an yarışta: {0} oyuncu</li>", racing.length) : '');
   const top = raceBoard.filter(r => +r.w > 0).sort((a, b) => b.w - a.w).slice(0, 3);
   $('lbTop').textContent = top.length ? _t("Lider: ") + top.map(r => (names[r.id] || _t('Oyuncu')) + ' (' + r.w + ')').join(' · ') : '';
 }
 $('onlineBtn').onclick = () => { G.ac(); enterLobby(); };
 $('lbLeave').onclick = leaveLobby;
-$('rrLobby').onclick = () => { if (!RACE.done) { RACE.done = true; sendKp({ v: 2, st: 'done', ch: charIdx, rid: RACE.rid, ft: 0 }); } G.setRemotes([]); RACE.on = false; enterLobby(); };
+$('rrLobby').onclick = () => { if (!RACE.done) { RACE.done = true; sendKp({ v: 2, st: 'done', ch: charIdx, fx: usableFx(), rid: RACE.rid, ft: 0 }); } G.setRemotes([]); RACE.on = false; enterLobby(); };
 $('rrBack').onclick = () => { if (RACE.done) return; show(null); };
 
 // ───────── Sonsuz Koşu: ödüllü reklamla bir can daha
@@ -446,11 +462,36 @@ $('shopBuy').onclick = async () => {
   if (r && r.ok) { toast(_t("Teşekkürler! Reklamlar kaldırıldı.")); pop(); renderMenu(); }
   else if (!(r && r.cancelled)) toast(_t("Satın alma tamamlanamadı. Sonra yeniden dene."));
 };
-async function restorePurchases() { const r = await platform.restore(); toast(r && r.noAds ? _t("Satın alımın geri yüklendi") : _t("Geri yüklenecek satın alım bulunamadı")); renderSettings(); renderMenu(); }
+async function restorePurchases() { const r = await platform.restore(); toast(r && (r.noAds || r.premium) ? _t("Satın alımın geri yüklendi") : _t("Geri yüklenecek satın alım bulunamadı")); renderSettings(); renderMenu(); }
 $('shopRestore').onclick = () => restorePurchases();
 $('shopTerms').onclick = () => openLegal('terms');
 $('shopPrivacy').onclick = () => openLegal('privacy');
-platform.onState(() => { if (!$('menu').hidden) renderMenu(); if (!$('settings').hidden) renderSettings(); });
+platform.onState(() => { if (!isPremium()) { charIdx = usableChar(charIdx); G.setChar(charIdx); } G.setFx(usableFx()); if (!$('menu').hidden) renderMenu(); if (!$('settings').hidden) renderSettings(); });
+
+// ───────── Premium (aylık abonelik)
+function openPremium() {
+  const st = platform.state, owned = !!st.premium;
+  $('premPrice').textContent = owned ? _t('Premium üyesin. Teşekkürler!') : st.premiumPrice ? _tf('{0} / ay', st.premiumPrice) : '';
+  const canBuy = platform.isApp && st.canSub && !owned;
+  $('premBuy').hidden = !canBuy;
+  $('premLegal').hidden = !platform.isApp;
+  const note = PREVIEW && !owned ? _t('Bu önizlemede Premium açık: karakterleri ve efektleri deneyebilirsin. Satın alma uygulamada.')
+    : !platform.isApp ? _t('Premium üyelik iOS ve Android uygulamasından alınır. Uygulamada aldığın üyelik aynı mağaza hesabıyla her cihazında geçerli.')
+    : !owned && !st.canSub ? _t('Mağazaya şu an ulaşılamıyor. Biraz sonra yeniden dene.') : '';
+  $('premNote').textContent = note; $('premNote').hidden = !note;
+  $('premRestore').hidden = !platform.isApp;
+  push('prem');
+}
+$('premBtn').onclick = openPremium;
+$('premClose').onclick = pop;
+$('premTerms').onclick = () => openLegal('terms');
+$('premPrivacy').onclick = () => openLegal('privacy');
+$('premRestore').onclick = () => restorePurchases();
+$('premBuy').onclick = async () => {
+  $('premBuy').disabled = true; const r = await platform.buyPremium(); $('premBuy').disabled = false;
+  if (r && r.ok) { toast(_t('Premium açıldı! Yeni karakterlerin ve ışıltıların hazır.')); pop(); G.setFx(usableFx()); renderMenu(); }
+  else if (!(r && r.cancelled)) toast(_t('Satın alma tamamlanamadı. Sonra yeniden dene.'));
+};
 
 // ───────── Yasal metinler ve onay
 function openLegal(kind) { $('legalTitle').textContent = kind === 'privacy' ? _t("Gizlilik politikası") : _t("Kullanım şartları"); $('legalBody').innerHTML = (kind === 'privacy' ? PRIVACY : TERMS)(CONFIG); $('legalBody').scrollTop = 0; push('legal'); }
@@ -478,7 +519,7 @@ $('onbSkip').onclick = endOnb;
 // ───────── Geri tuşu (Android) ve Esc: açık katmanı kapatır. Ana menüdeyse false döner, kabuk uygulamadan çıkar.
 const KP = window.KP = {
   back() {
-    if (['settings', 'shop', 'legal', 'confirm'].includes(cur)) { if (cur === 'confirm') cfFn = null; pop(); return true; }
+    if (['settings', 'prem', 'shop', 'legal', 'confirm'].includes(cur)) { if (cur === 'confirm') cfFn = null; pop(); return true; }
     if (cur === 'levels' || cur === 'board') { show('menu'); return true; }
     if (cur === 'onb') { endOnb(); return true; }
     if (cur === 'lobby') { leaveLobby(); return true; }
