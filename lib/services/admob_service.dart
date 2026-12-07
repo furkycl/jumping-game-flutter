@@ -124,7 +124,7 @@ class AdMobService implements AdsService {
         if (!done.isCompleted) done.complete();
       },
     );
-    await ad.show(onUserEarnedReward: (_, _) => earned = true);
+    await ad.show(onUserEarnedReward: (ad, reward) => earned = true);
     await done.future.timeout(const Duration(minutes: 2), onTimeout: () {});
     _loadRewarded();
     return earned;
