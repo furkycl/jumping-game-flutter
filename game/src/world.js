@@ -1,4 +1,5 @@
 // Gerçekçi ortam: fiziksel gökyüzü, güneş, ortam yansıması, arazi, ağaçlar, bulutlar, sis, bloom
+import { _t, _tf } from './i18n.js';
 import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -9,15 +10,15 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { fbm, tex } from './textures.js';
 
 export const WORLDS = [
-  { name: 'Yeşil Vadi', sky: { elev: 38, azim: 145, turb: 3.5, ray: 1.4, mie: 0.004, g: 0.8 }, sun: 0xfff2dc, sunI: 3.0, hemi: [0xcfe6ff, 0x5a6b3a, 0.6], fog: 0xa9c4d8, exp: 0.5,
+  { name: _t("Yeşil Vadi"), sky: { elev: 38, azim: 145, turb: 3.5, ray: 1.4, mie: 0.004, g: 0.8 }, sun: 0xfff2dc, sunI: 3.0, hemi: [0xcfe6ff, 0x5a6b3a, 0.6], fog: 0xa9c4d8, exp: 0.5,
     top: 'grass', side: 'rock', ground: [[0.22, 0.34, 0.12], [0.36, 0.42, 0.2], [0.45, 0.43, 0.4], [0.95, 0.96, 0.98]], trees: 'pine', terrainY: -46 },
-  { name: 'Kızıl Kanyon', sky: { elev: 9, azim: 235, turb: 7, ray: 2.2, mie: 0.008, g: 0.86 }, sun: 0xffc48a, sunI: 3.4, hemi: [0xffd9b8, 0x7a3a22, 0.55], fog: 0xd9a27c, exp: 0.52,
+  { name: _t("Kızıl Kanyon"), sky: { elev: 9, azim: 235, turb: 7, ray: 2.2, mie: 0.008, g: 0.86 }, sun: 0xffc48a, sunI: 3.4, hemi: [0xffd9b8, 0x7a3a22, 0.55], fog: 0xd9a27c, exp: 0.52,
     top: 'sand', side: 'sandstone', ground: [[0.66, 0.42, 0.26], [0.74, 0.46, 0.27], [0.58, 0.28, 0.16], [0.8, 0.55, 0.35]], trees: 'rock', terrainY: -44 },
-  { name: 'Buz Kalesi', sky: { elev: 5, azim: 200, turb: 1.6, ray: 3.2, mie: 0.003, g: 0.75 }, sun: 0xffd2b5, sunI: 2.6, hemi: [0xbcd4ff, 0x4a5a78, 0.75], fog: 0x9fb3d0, exp: 0.56,
+  { name: _t("Buz Kalesi"), sky: { elev: 5, azim: 200, turb: 1.6, ray: 3.2, mie: 0.003, g: 0.75 }, sun: 0xffd2b5, sunI: 2.6, hemi: [0xbcd4ff, 0x4a5a78, 0.75], fog: 0x9fb3d0, exp: 0.56,
     top: 'snow', side: 'icestone', ground: [[0.8, 0.85, 0.92], [0.9, 0.93, 0.97], [0.45, 0.5, 0.58], [0.97, 0.98, 1.0]], trees: 'snowpine', terrainY: -46, stars: 1 },
-  { name: 'Neon Gece', sky: { elev: -4, azim: 200, turb: 0.6, ray: 0.5, mie: 0.002, g: 0.7 }, sun: 0xa8c0ff, sunI: 1.1, hemi: [0x4a5a90, 0x0c0f18, 0.7], fog: 0x0b1222, exp: 0.95,
+  { name: _t("Neon Gece"), sky: { elev: -4, azim: 200, turb: 0.6, ray: 0.5, mie: 0.002, g: 0.7 }, sun: 0xa8c0ff, sunI: 1.1, hemi: [0x4a5a90, 0x0c0f18, 0.7], fog: 0x0b1222, exp: 0.95,
     top: 'rock', side: 'bricks', ground: [[0.08, 0.1, 0.12], [0.12, 0.14, 0.16], [0.16, 0.17, 0.2], [0.5, 0.55, 0.65]], trees: 'pine', terrainY: -46, stars: 1, night: 1, neon: 1, moon: { elev: 32, azim: 150 } },
-  { name: 'Okyanus Adaları', sky: { elev: 26, azim: 160, turb: 2.2, ray: 1.3, mie: 0.003, g: 0.8 }, sun: 0xfff1dc, sunI: 3.0, hemi: [0xd2ecff, 0x2b6070, 0.7], fog: 0xa9cde2, exp: 0.5,
+  { name: _t("Okyanus Adaları"), sky: { elev: 26, azim: 160, turb: 2.2, ray: 1.3, mie: 0.003, g: 0.8 }, sun: 0xfff1dc, sunI: 3.0, hemi: [0xd2ecff, 0x2b6070, 0.7], fog: 0xa9cde2, exp: 0.5,
     top: 'sand', side: 'rock', ground: [[0.76, 0.68, 0.5], [0.3, 0.48, 0.2], [0.42, 0.4, 0.36], [0.9, 0.9, 0.9]], trees: 'pine', terrainY: -20, sea: -7 },
 ];
 

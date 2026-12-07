@@ -1,8 +1,8 @@
 import fs from 'fs';
-const src = fs.readFileSync('src/levels.js', 'utf8');
-const { makeLevels } = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
-const tsrc = fs.readFileSync('src/tracks.js', 'utf8');
-const { makeTracks } = await import('data:text/javascript;base64,' + Buffer.from(tsrc).toString('base64'));
+// Kaynak (Türkçe) adlar üretilsin diye dil Türkçe sabitlenir.
+globalThis.__TEST__ = false; globalThis.localStorage = { getItem: () => '"tr"' };
+const { makeLevels } = await import('./src/levels.js');
+const { makeTracks } = await import('./src/tracks.js');
 const L = [...makeLevels(), ...makeTracks().map(t => ({ ...t, w: 3 }))];
 const worlds = ['Yeşil Vadi', 'Kızıl Kanyon', 'Buz Kalesi', 'Uzun Parkurlar'];
 const q = s => "'" + s.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";

@@ -1,0 +1,4 @@
+/* App name and permission prompts (English) */
+"CFBundleDisplayName" = "Town Parkour";
+"CFBundleName" = "Town Parkour";
+"NSUserTrackingUsageDescription" = "If you allow it, you will see ads that are more relevant to you. Ads keep the game free.";

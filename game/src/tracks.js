@@ -1,4 +1,5 @@
 // Uzun parkurlar: denenmiş segment şablonları ileri (-z) doğru zincirlenir.
+import { _t, _tf } from './i18n.js';
 // Her şablon, oyuncunun durduğu sabit kutunun uzak kenarından (z) ve üst yüzeyinden (y) başlar,
 // yeni bir sabit kutuyla biter. Bot için rota noktalarını da üretir.
 const B = (x, top, z, w, d, o = {}) => { const h = o.h ?? 0.6; return { t: 'box', x, y: top - h / 2, z, w, h, d, ...o }; };
@@ -80,20 +81,20 @@ Object.assign(SEG, {
 
 const BOT_T = [21.5, 34.3, 36.4, 32.1, 40.2, 76.3, 41.1, 38.9, 33.4, 31.9, 106.8]; // botun bitirme süreleri (madalya ayarı)
 const TRACKS = [
-  { name: 'Hızlı Tur', w: 0, tip: 'Kısa ve hızlı bir tur. Online yarışların ısınma parkuru.', segs: ['steps', 'moving', 'pad', 'boost', 'discs', 'crumbles'] },
-  { name: 'Kanyon Maratonu', w: 1, tip: 'Uzun bir kanyon koşusu. Kontrol noktalarına güven, acele etme.',
+  { name: _t("Hızlı Tur"), w: 0, tip: _t("Kısa ve hızlı bir tur. Online yarışların ısınma parkuru."), segs: ['steps', 'moving', 'pad', 'boost', 'discs', 'crumbles'] },
+  { name: _t("Kanyon Maratonu"), w: 1, tip: _t("Uzun bir kanyon koşusu. Kontrol noktalarına güven, acele etme."),
     segs: ['steps', 'pend', 'spikes', 'boost', 'discs', 'crumbles', 'moving', 'sweep', 'elevator', 'pend', 'spikes', 'boost'] },
-  { name: 'Buzul Geçidi', w: 2, tip: 'Buz, rüzgâr ve renk blokları. Zıplamalarını say.', segs: ['ice', 'sw', 'wind', 'blink', 'inv', 'lasers', 'ice', 'sw', 'pend', 'updraft'] },
-  { name: 'Gök Kulesi', w: 0, tip: 'Sürekli yukarı. Aşağı bakma.', segs: ['steps', 'elevator', 'pad', 'updraft', 'steps', 'elevator', 'crumbles', 'pad', 'updraft', 'steps'] },
-  { name: 'Sonsuz Köprü', w: 2, tip: 'Dar köprüler, baltalar, lazerler. Sabır kazandırır.',
+  { name: _t("Buzul Geçidi"), w: 2, tip: _t("Buz, rüzgâr ve renk blokları. Zıplamalarını say."), segs: ['ice', 'sw', 'wind', 'blink', 'inv', 'lasers', 'ice', 'sw', 'pend', 'updraft'] },
+  { name: _t("Gök Kulesi"), w: 0, tip: _t("Sürekli yukarı. Aşağı bakma."), segs: ['steps', 'elevator', 'pad', 'updraft', 'steps', 'elevator', 'crumbles', 'pad', 'updraft', 'steps'] },
+  { name: _t("Sonsuz Köprü"), w: 2, tip: _t("Dar köprüler, baltalar, lazerler. Sabır kazandırır."),
     segs: ['sweep', 'pend', 'lasers', 'conv', 'sweep', 'pend', 'spikes', 'blink', 'sw', 'lasers', 'pend', 'boost', 'discs'] },
-  { name: 'Ölüm Koşusu', w: 1, tip: 'En uzun ve en zor parkur. Bitirebilen az.',
+  { name: _t("Ölüm Koşusu"), w: 1, tip: _t("En uzun ve en zor parkur. Bitirebilen az."),
     segs: ['steps', 'crumbles', 'pend', 'moving', 'spikes', 'boost', 'sweep', 'blink', 'elevator', 'lasers', 'discs', 'conv', 'pend', 'sw', 'crumbles', 'wind', 'updraft', 'spikes', 'pend', 'inv', 'boost', 'discs'] },
-  { name: 'Sarmal Kule', w: 3, tip: 'Gece. Taş sütunun etrafında dönerek tırman; neon ışıklar yolu gösterir.', segs: ['steps', 'spiral', 'tramp', 'spiral', 'updraft', 'crumbles'] },
-  { name: 'Yılan Yolu', w: 4, tip: 'Okyanus üstünde kıvrılan dar kirişler. Denize düşme.', segs: ['serpent', 'discs', 'pend', 'serpent', 'boost', 'wheel', 'serpent'] },
-  { name: 'Trambolin Adaları', w: 4, tip: 'Adadan adaya zıpla. Ayrılan yolda kısa ama riskli tarafı seçebilirsin.', segs: ['tramp', 'inv', 'tramp', 'fork', 'discs', 'tramp', 'boost', 'fork'] },
-  { name: 'Dev Çark', w: 3, tip: 'Dönen çarkların üstünde süpürgeler. Çark seni taşırken zamanla.', segs: ['wheel', 'sw', 'wheel', 'spikes', 'spiral', 'lasers', 'wheel'] },
-  { name: 'Gece Maratonu', w: 3, tip: 'Çok uzun bir gece koşusu: her şeyden biraz, hepsi art arda.',
+  { name: _t("Sarmal Kule"), w: 3, tip: _t("Gece. Taş sütunun etrafında dönerek tırman; neon ışıklar yolu gösterir."), segs: ['steps', 'spiral', 'tramp', 'spiral', 'updraft', 'crumbles'] },
+  { name: _t("Yılan Yolu"), w: 4, tip: _t("Okyanus üstünde kıvrılan dar kirişler. Denize düşme."), segs: ['serpent', 'discs', 'pend', 'serpent', 'boost', 'wheel', 'serpent'] },
+  { name: _t("Trambolin Adaları"), w: 4, tip: _t("Adadan adaya zıpla. Ayrılan yolda kısa ama riskli tarafı seçebilirsin."), segs: ['tramp', 'inv', 'tramp', 'fork', 'discs', 'tramp', 'boost', 'fork'] },
+  { name: _t("Dev Çark"), w: 3, tip: _t("Dönen çarkların üstünde süpürgeler. Çark seni taşırken zamanla."), segs: ['wheel', 'sw', 'wheel', 'spikes', 'spiral', 'lasers', 'wheel'] },
+  { name: _t("Gece Maratonu"), w: 3, tip: _t("Çok uzun bir gece koşusu: her şeyden biraz, hepsi art arda."),
     segs: ['steps', 'serpent', 'tramp', 'wheel', 'crumbles', 'spiral', 'pend', 'fork', 'sw', 'blink', 'lasers', 'serpent', 'discs', 'updraft', 'wheel', 'spikes', 'tramp', 'inv', 'boost', 'spiral', 'conv', 'wheel'] },
 ];
 
@@ -124,12 +125,12 @@ export function makeDaily(key = dayKey()) {
   const r = rng(h), pick = a => a[Math.floor(r() * a.length)], segs = [];
   for (let i = 0; i < 14; i++) { const pool = i < 3 ? POOL_EASY : i < 9 ? [...POOL_EASY, ...POOL_MID] : [...POOL_MID, ...POOL_HARD]; let s; do { s = pick(pool); } while (s === segs[segs.length - 1]); segs.push(s); }
   const a = assemble(segs);
-  return { name: 'Günün Parkuru', w: Math.floor(r() * 5), daily: key, track: 1, tip: 'Bugün herkes bu parkurda yarışıyor. Yarın yepyeni bir parkur gelecek.', medals: [999, 999, 999], ...a };
+  return { name: _t("Günün Parkuru"), w: Math.floor(r() * 5), daily: key, track: 1, tip: _t("Bugün herkes bu parkurda yarışıyor. Yarın yepyeni bir parkur gelecek."), medals: [999, 999, 999], ...a };
 }
 // sonsuz koşu: oyuncu ilerledikçe yeni segmentler üretilir; zorluk mesafeyle artar
 export function makeEndless(seed = Date.now()) {
   const r = rng(seed), pick = a => a[Math.floor(r() * a.length)];
-  const L = { name: 'Sonsuz Koşu', w: Math.floor(r() * 5), endless: 1, track: 1, tip: 'Ne kadar uzağa gidebilirsin? 3 canın var.', medals: [999, 999, 999], ents: [B(0, 0, 0, 4, 4, { start: 1 })], route: [], frontZ: -2, frontY: 0, n: 0, last: '' };
+  const L = { name: _t("Sonsuz Koşu"), w: Math.floor(r() * 5), endless: 1, track: 1, tip: _t("Ne kadar uzağa gidebilirsin? 3 canın var."), medals: [999, 999, 999], ents: [B(0, 0, 0, 4, 4, { start: 1 })], route: [], frontZ: -2, frontY: 0, n: 0, last: '' };
   L.stream = () => {
     const d = -L.frontZ, pool = d < 120 ? POOL_EASY : d < 350 ? [...POOL_EASY, ...POOL_MID] : [...POOL_MID, ...POOL_HARD, 'pend', 'spikes'];
     let name; do { name = pick(pool); } while (name === L.last); L.last = name;

@@ -1,0 +1,4 @@
+/* Uygulama adı ve izin metinleri (Türkçe) */
+"CFBundleDisplayName" = "Kasaba Parkuru";
+"CFBundleName" = "Kasaba Parkuru";
+"NSUserTrackingUsageDescription" = "İzin verirsen sana daha ilgili reklamlar gösterilir. Oyun ücretsiz kalabilsin diye reklamlar kullanılıyor.";

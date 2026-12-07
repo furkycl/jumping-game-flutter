@@ -82,6 +82,7 @@ tr.me td{background:rgba(255,90,60,.14);font-weight:700}.rk{width:2.2em;font-wei
 .srow input{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);padding:0 12px;max-width:60%}
 .tog{width:56px;height:32px;border-radius:999px;border:0;background:rgba(255,255,255,.18);position:relative;flex:none}
 .tog::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}
+.qual.lang{margin:0;flex:none;width:auto}.qual.lang button{min-width:96px}
 .tog[aria-checked=true]{background:var(--acc)}.tog[aria-checked=true]::after{left:27px}
 .btn.danger{background:rgba(239,68,68,.18);color:#fecaca}.btn.link{background:transparent;text-decoration:underline;min-height:44px;padding:0 10px;font-weight:600;font-size:15px}
 .shop .hero{border-radius:18px;background:linear-gradient(160deg,#1f2a44,#0f1626);padding:14px;margin-bottom:12px}.shop .hero svg{width:100%;height:auto;display:block}
@@ -116,7 +117,7 @@ tr.me td{background:rgba(255,90,60,.14);font-weight:700}.rk{width:2.2em;font-wei
   <button class="mode on" id="onlineBtn"><b>Online yarış</b><span>İlk bitiren kazanır</span></button>
  </div>
  <div class="row"><button class="btn" id="boardBtn">Skor tablosu</button></div>
- <p class="sm" id="ctrlHelp"><kbd>W A S D</kbd> veya oklar ile koş, <kbd>Boşluk</kbd> ile zıpla (basılı tutarsan daha yükseğe), fareyle sürükleyerek ya da <kbd>Q</kbd> <kbd>E</kbd> ile kamerayı çevir. <kbd>R</kbd> baştan, <kbd>Esc</kbd> duraklat.</p>
+ <p class="sm" id="ctrlHelp" data-i18n-html="ctrlHelp"><kbd>W A S D</kbd> veya oklar ile koş, <kbd>Boşluk</kbd> ile zıpla (basılı tutarsan daha yükseğe), fareyle sürükleyerek ya da <kbd>Q</kbd> <kbd>E</kbd> ile kamerayı çevir. <kbd>R</kbd> baştan, <kbd>Esc</kbd> duraklat.</p>
 </div></div>
 
 <div class="ov" id="levels" hidden><div class="card">
@@ -129,6 +130,7 @@ tr.me td{background:rgba(255,90,60,.14);font-weight:700}.rk{width:2.2em;font-wei
 <div class="ov" id="settings" hidden><div class="card" style="width:min(520px,100%)">
  <div class="topbar"><h2>Ayarlar</h2><button class="btn" id="setBack">Kapat</button></div>
  <div class="srow"><span>Oyuncu adı</span><input id="sName" maxlength="16" autocomplete="nickname" placeholder="Oyuncu"></div>
+ <div class="srow"><span>Dil</span><div class="qual lang" id="sLang" role="group" aria-label="Dil"><button data-lang="tr">Türkçe</button><button data-lang="en">English</button></div></div>
  <div class="srow"><span>Ses</span><button class="tog" id="sSnd" role="switch"></button></div>
  <div class="srow"><span>Titreşim</span><button class="tog" id="sHap" role="switch"></button></div>
  <div class="srow"><span>Hayalet koşu</span><button class="tog" id="sGhost" role="switch"></button></div>

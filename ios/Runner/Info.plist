@@ -7,7 +7,12 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Kasaba Parkuru</string>
+	<string>Town Parkour</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>tr</string>
+	</array>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -74,7 +79,7 @@
 	<key>GADApplicationIdentifier</key>
 	<string>$(ADMOB_APP_ID)</string>
 	<key>NSUserTrackingUsageDescription</key>
-	<string>İzin verirsen sana daha ilgili reklamlar gösterilir. Oyun ücretsiz kalabilsin diye reklamlar kullanılıyor.</string>
+	<string>If you allow it, you will see ads that are more relevant to you. Ads keep the game free.</string>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>

@@ -24,3 +24,7 @@ Her kararın nedeni burada. Değiştirmek istediğin satırı söylemen yeterli.
 | 2026-12-07 | Çevrimiçi altyapı: Firebase (anonim giriş, Firestore skor tabloları, Realtime Database yarış odası) | `game/src/backend.js` aynı arayüzü sunar; oyun claude.ai'de Claude altyapısıyla, web sitesinde ve uygulamada Firebase ile çalışır. |
 | 2026-12-07 | Firebase SDK ayrı dosya (`kpfb.js`, ~700 KB) ve yalnız gerektiğinde yüklenir | Oyunun ilk açılışı hızlı kalır; çevrimdışı oynanış SDK'yı hiç indirmez. |
 | 2026-12-07 | Web yayını yalnız elle başlatılan iş akışıyla (`deploy-web.yml`) | Yayına çıkmak dışa dönük ve geri alınması zor bir adım; her yayın bilinçli yapılır. |
+| 2026-12-07 | Diller: Türkçe ve İngilizce. Türkçe cihazda Türkçe, diğer tüm dillerde İngilizce; Ayarlar'dan değiştirilebilir | Oyun tüm ülkelerde yayınlanacak. Kaynak metin Türkçe, `_t()` ile sarılı; İngilizce karşılıklar `game/src/i18n_en.js`. CI her metnin çevirisi olduğunu denetler. |
+| 2026-12-07 | Mağaza adı: Türkçe "Kasaba Parkuru", İngilizce "Town Parkour" | Kullanıcı kararı. Uygulama simgesi altındaki ad da cihaz diline göre değişir (Android values-tr, iOS tr.lproj). |
+| 2026-12-07 | Firestore konumu eur3 (Avrupa), Realtime Database europe-west1 | Ana kitle Türkiye ve Avrupa; GDPR açısından veriler AB'de kalır. Konum sonradan değiştirilemez. |
+| 2026-12-07 | Google Analytics ve Gemini Firebase projesinde kapalı | Gizlilik metni sade kalsın; şu an ihtiyaç yok. |

@@ -16,6 +16,9 @@ import 'services/revenuecat_service.dart';
 
 const kBg = Color(0xFF0B0F16);
 
+/// Cihaz dili Türkçe mi (oyun içi dil seçimi HTML tarafında; kabuk yalnız birkaç yerel metin gösterir).
+bool get _isTr => Platform.localeName.toLowerCase().startsWith('tr');
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
@@ -38,7 +41,7 @@ class KasabaApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Kasaba Parkuru',
+      title: _isTr ? 'Kasaba Parkuru' : 'Town Parkour',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(brightness: Brightness.dark, scaffoldBackgroundColor: kBg),
       home: GameShell(server: server, ads: ads, purchases: purchases),
@@ -117,7 +120,10 @@ class _GameShellState extends State<GameShell> with WidgetsBindingObserver {
       await Clipboard.setData(ClipboardData(text: text));
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Sonuç kopyalandı. Arkadaşına gönder!'), duration: Duration(seconds: 2)),
+        SnackBar(
+          content: Text(_isTr ? 'Sonuç kopyalandı. Arkadaşına gönder!' : 'Result copied. Send it to a friend!'),
+          duration: const Duration(seconds: 2),
+        ),
       );
     }
   }

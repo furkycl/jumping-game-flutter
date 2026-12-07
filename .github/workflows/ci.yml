@@ -21,6 +21,8 @@ jobs:
           cache: npm
           cache-dependency-path: game/package-lock.json
       - run: npm ci
+      - name: Çeviriler eksiksiz mi (Türkçe / İngilizce)
+        run: node tools/i18n-check.mjs
       - run: node build.mjs
       - name: Gömülü oyun dosyası güncel mi
         run: |
