@@ -96,6 +96,7 @@ void main() {
     test('satın alımdan sonra reklam ve banner kapanır', () async {
       await bridge.handle(jsonEncode({'type': 'banner', 'show': true}));
       expect(ads.banner, isTrue);
+      expect(js.last, contains('"adsReady":true'));
       await bridge.handle(jsonEncode({'id': 1, 'type': 'buyNoAds'}));
       expect(ads.off, isTrue);
       expect(ads.banner, isFalse);

@@ -19,3 +19,5 @@ Her kararın nedeni burada. Değiştirmek istediğin satırı söylemen yeterli.
 | 2026-12-07 | Oyun uygulamada `127.0.0.1:47123` üzerindeki yerel sunucudan yüklenir | `file://` kökeninde localStorage ve bazı web API'leri güvenilir değil; sabit port rekorların kalıcı olmasını sağlar. Şifresiz bağlantı yalnız bu adres için açık (Android network security config, iOS NSAllowsLocalNetworking). |
 | 2026-12-07 | Reklam ve satın alma kabukta soyut hizmet olarak (`AdsService`, `PurchasesService`) | Köprü ve testler SDK'dan bağımsız; gerçek AdMob ve RevenueCat ayrı PR'da bağlanır. |
 | 2026-12-07 | Ödüllü reklam: Sonsuz Koşu'da bir kez ek can, 8+ düşüşten sonra bölüm atlama | Oyuncunun seçimi; zorunlu reklam yok. Atlanan bölüm bitirilince normal rekor gibi kaydedilir. |
+| 2026-12-07 | Reklam kimlikleri derleme anında verilir (`--dart-define`, `ADMOB_APP_ID`); varsayılan Google test kimlikleri | Yanlışlıkla gerçek reklama tıklama riskini ortadan kaldırır; kimlikler gizli olmasa da tek yerden yönetilir. |
+| 2026-12-07 | İzin sırası: önce UMP formu, sonra iOS ATT, sonra AdMob başlatma | Google'ın önerdiği sıra; izin yoksa SDK hiç başlatılmaz. |

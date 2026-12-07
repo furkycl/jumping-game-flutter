@@ -1,79 +1,55 @@
-# Kasaba Parkuru (Flutter)
+# Kasaba Parkuru
 
-30 bölümlük, üç dünyalı 3B parkur oyunu. Menüler, bölüm seçimi, sonuç ekranı, ayarlar ve skor tablosu Flutter ile yazıldı. 3B oyun motoru (Three.js / WebGL) `assets/game/index.html` dosyasında. Bu dosya internet gerektirmez ve uygulamanın içinde tam ekran bir WebView'da çalışır.
+Gerçekçi ışıklandırmalı 3B parkur oyunu. 30 bölüm, 11 uzun parkur, Günün Parkuru, Sonsuz Koşu ve online yarış. Aynı oyun web'de (alan adı üzerinden), iOS'ta ve Android'de çalışır.
 
-## Ne var?
+## Mimari
 
-- **11 uzun parkur:** Hızlı Tur'dan 406 metrelik Gece Maratonu'na kadar; gece ve okyanus dünyaları dahil. Hepsi en baştan açık. (Günün Parkuru ve Sonsuz Koşu modları şimdilik yalnız web sürümünde.)
-- **30 bölüm, 3 dünya:** Yeşil Vadi, Kızıl Kanyon ve Buz Kalesi. Zorluk adım adım artıyor. "Zekâ" etiketli bölümlerde bulmaca çözmek gerekiyor: renk blokları, Simon dizisi, portal labirenti, görünmez yol, hafıza karoları ve gölge ipucu.
-- **Mekanikler:** hareketli, çöken ve kaybolan platformlar; yaylar ve hız pedleri; dönen diskler; süpürgeler ve sarkaç baltalar; zamanlı dikenler ve lazerler; rüzgâr ve hava akımı; buz; portallar; yükselen lav ve su.
-- **Karakterler:** gerçek oranlı dört karakter (Şövalye, Android, Parkurcu, Büyücü). Dirsek, diz, omurga ve boyun eklemleri var. Koşu, zıplama, düşme, iniş sönümü, savrulma, buzda kayma, rüzgâra eğilme ve sevinç animasyonları prosedürel.
-- **Rekabet:** süre ve madalyalar (altın, gümüş, bronz), en iyi koşunun hayaleti, cihaz içi çok oyunculu skor tablosu ve sonucu kopyalayıp paylaşma.
+- **Oyun ve tüm arayüz** (`game/`): Three.js ile yazılmış, tek HTML dosyasına derlenen oyun. Menüler, ayarlar, tanıtım, mağaza ve yasal metinler de burada; web ve mobil aynı ekranları gösterir.
+- **Flutter kabuğu** (`lib/`): oyunu uygulamanın içindeki yerel sunucudan (`127.0.0.1:47123`) WebView'da açar ve yerel hizmetleri sağlar: AdMob reklamları, RevenueCat satın alma, titreşim, paylaşım, Android geri tuşu.
+- **Köprü:** oyun `KPHost.postMessage` ile istek gönderir (`interstitial`, `rewarded`, `banner`, `buyNoAds`, `restore`, `privacyOptions`, `haptic`, `share`, `exit`, `deleteData`); kabuk `window.KPNative.resolve(id, sonuç)` ve `window.KPNative.state({...})` ile yanıt verir. Ayrıntılar `lib/bridge.dart` ve `game/src/platform.js` içinde.
 
-## Online yarış hakkında
+## Gelir modeli
 
-Online yarış modu (bekleme alanı, eşzamanlı başlangıç, ilk bitirenin kazandığı yarışlar ve galibiyet sıralaması) şimdilik yalnızca claude.ai'deki web sürümünde çalışıyor. Bu mod Claude'un canlı oda altyapısını kullanıyor; o altyapı Flutter uygulamasının içinde yok. Uygulamada online yarış istersen kendi sunucun gerekir. Firebase Realtime Database ya da bir WebSocket sunucusu kullanılabilir. Oyun tarafındaki mantık `game/src/main.js` dosyasının "Online yarış" bölümünde. Oradaki `room` çağrılarını kendi sunucuna bağlayan küçük bir katman yazman yeterli.
+- Ücretsiz oyun, reklamlı.
+- Geçiş reklamı en fazla 3 bölümde bir ve en az 2 dakika arayla, yalnız "Sonraki bölüm"e basınca. Oyun sırasında hiç reklam yok.
+- Ödüllü reklam her zaman oyuncunun seçimi: Sonsuz Koşu'da bir can daha, çok zorlanılan bölümü atlama.
+- Ana menüde alt banner (yalnız uygulamada).
+- "Reklamları kaldır": tek seferlik satın alma (RevenueCat entitlement `no_ads`).
+- Web: AdSense H5 Games (`adBreak`). `game/src/config.js` içindeki `adsenseClient` doluysa açılır.
 
-## Çalıştırma
-
-Gerekenler: Flutter 3.24 veya üstü.
+## Geliştirme
 
 ```bash
-flutter create --org com.kasaba --platforms android,ios .   # android/ ve ios/ klasörlerini üretir; lib/ ve pubspec.yaml'a dokunmaz
+cd game && npm ci && npm run build   # oyunu derler, assets/game/index.html'i günceller
 flutter pub get
 flutter run
 ```
 
-- **Android:** En az Android 5.0 (API 21) ve WebGL destekli bir WebView gerekir. Güncel Android cihazlarda WebGL zaten var.
-- **iOS:** Ek ayar gerekmez.
-- Eski telefonlarda takılma olursa Ayarlar'dan **Grafik kalitesi: Düşük** seç.
+Varsayılan olarak Google'ın **test reklam kimlikleri** kullanılır ve satın alma kapalıdır.
 
-> Her PR'da GitHub Actions oyunu derler, `flutter analyze` ve `flutter test` çalıştırır. Bölümlerin bitirilebilirliği otomatik bir oyuncuyla (bot) test edilir.
+### Yayın derlemesi için gerçek kimlikler
+
+| Ne | Nereye |
+|---|---|
+| AdMob uygulama kimliği (Android) | `android/gradle.properties` → `ADMOB_APP_ID=ca-app-pub-…~…` |
+| AdMob uygulama kimliği (iOS) | `ios/Flutter/Release.xcconfig` → `ADMOB_APP_ID=…` |
+| Reklam birimleri | `--dart-define=ADMOB_INTERSTITIAL_ANDROID=… ADMOB_REWARDED_ANDROID=… ADMOB_BANNER_ANDROID=…` (iOS için `_IOS`) |
+| RevenueCat SDK anahtarları | `--dart-define=RC_KEY_ANDROID=goog_… --dart-define=RC_KEY_IOS=appl_…` |
+| AdSense (web) | `game/src/config.js` → `adsenseClient` |
+
+Android imza anahtarı `android/key.properties` dosyasından okunur; bu dosya ve `.jks` repoya girmez.
+
+> Her PR'da GitHub Actions oyunu derler, `flutter analyze` ve `flutter test` çalıştırır ve debug APK üretir. Bölümlerin bitirilebilirliği otomatik bir oyuncuyla (bot) test edilir.
 
 Belgeler: [SPEC.md](SPEC.md) ürün özeti, [DECISIONS.md](DECISIONS.md) kararlar, [PROGRESS.md](PROGRESS.md) ilerleme, [playbook.md](playbook.md) yayın rehberi.
 
 ## Klasör yapısı
 
 ```
-lib/
-  main.dart                    tema, uygulama durumu (AppScope)
-  app_state.dart               oyuncular, rekorlar, hayaletler, ayarlar (shared_preferences)
-  levels_meta.dart             bölüm adları ve madalya süreleri (oyundan otomatik üretilir)
-  services/leaderboard_service.dart   skor tablosu arayüzü + cihaz içi uygulama
-  screens/                     ana ekran, bölüm seçimi, oyun, skor tablosu, ayarlar
-assets/game/index.html         derlenmiş 3B oyun (tek dosya, çevrimdışı)
-game/                      oyun motorunun kaynak kodu
+game/src/          oyun motoru ve arayüz (main.js, engine.js, platform.js, legal.js, config.js …)
+assets/game/       derlenmiş oyun (tek dosya)
+lib/main.dart      kabuk: WebView, banner, geri tuşu
+lib/bridge.dart    oyun ↔ yerel hizmet köprüsü
+lib/local_server.dart              oyunu 127.0.0.1'den sunar
+lib/services/      AdMob, RevenueCat ve boş (test) uygulamaları
 ```
-
-## Flutter ↔ oyun köprüsü
-
-- **Oyundan Flutter'a:** `KPHost` JavaScript kanalı üzerinden JSON mesajlar gelir:
-  - `{type:'ready'}`
-  - `{type:'finish', level, time, deaths, medal, pb, ghost}`
-  - `{type:'pause'}`
-  - `{type:'death', n}`
-- **Flutter'dan oyuna:** `window.KP.start({level, char, quality, best, ghost})`, ayrıca `KP.pause()`, `KP.resume()`, `KP.restart()`.
-- Oyun, `KPHost` kanalını görünce kendi HTML menülerini gizler. Menüleri Flutter yönetir.
-
-## Oyunu değiştirmek
-
-```bash
-cd game
-npm ci
-npm run build   # dist/index.html üretir, assets/game/ içine kopyalar, lib/levels_meta.dart'ı yeniler
-```
-
-Bölümler `game/src/levels.js` dosyasında. Koordinatlar metre gibi düşünülebilir: ileri −z yönü, y yukarı. Her platformun **üst yüzey** yüksekliği verilir.
-
-Değişiklikten sonra bölümlerin hâlâ bitirilebildiğini botla kontrol edebilirsin:
-
-```bash
-python3 -m http.server 8766 &
-python3 test/runbot.py
-```
-
-Bunun için Playwright gerekir.
-
-## Çevrim içi skor tablosu eklemek
-
-`LeaderboardService` arayüzünü uygulayan bir sınıf yaz; örneğin Firebase Firestore'da `scores/{oyuncuId}` belgelerine yazan bir sınıf. Sonra `GameScreen` içinde `recordFinish`'ten sonra `submit` çağır, `LeaderboardScreen`'de de `LocalLeaderboard` yerine bu sınıfı kullan. Hile koruması için süreleri sunucu tarafında makul sınırlarla (en iyi bot süresinin altı) doğrulaman önerilir.

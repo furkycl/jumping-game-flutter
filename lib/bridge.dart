@@ -65,6 +65,8 @@ class NativeBridge {
       case 'banner':
         _bannerWanted = m['show'] == true;
         ads.setBanner(_bannerWanted && !purchases.noAds);
+        // Ekran değişti: ödüllü reklamın hazır olup olmadığını oyuna bildir.
+        await pushState();
       case 'buyNoAds':
         final r = await purchases.buyNoAds();
         _applyNoAds();
