@@ -29,6 +29,6 @@ Durum: **Faz 4: satılabilir arayüz ve platform hizmetleri** devam ediyor.
 - [x] Apple Developer hesabı var
 - [ ] Google Play Console ($25): yeni hesapta 14 gün / 12 testçi kapalı test şartı var
 - [ ] Cloud Shell yetkisi (web yayını için anahtarsız bağlantı)
-- [ ] Paket kimliği onayı (com.furkycl.kasabaparkuru)
 - [ ] Alan adı ve destek e-postası yönlendirmesi (AdSense ve app-ads.txt için gerekli)
-- [ ] RevenueCat: ürün ve anahtarlar (paket kimliği onaylanınca)
+- [ ] RevenueCat: ürünleri, entitlement'ları (premium, no_ads) ve offering'i bağla
+- [ ] App Store Connect: abonelik ve ürün için görünen ad/açıklama (TR/EN), inceleme ekran görüntüsü

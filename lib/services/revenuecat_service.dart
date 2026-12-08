@@ -8,11 +8,13 @@ import 'purchases_service.dart';
 /// RevenueCat ile satın almalar.
 /// - Ürün "Reklamları kaldır": offering içindeki lifetime paket, entitlement no_ads
 /// - Premium: offering içindeki monthly paket, entitlement premium (reklamları da kaldırır)
-/// Herkese açık SDK anahtarları --dart-define RC_KEY_IOS / RC_KEY_ANDROID ile verilir.
+/// Mağaza ürünleri: premium_monthly (aylık abonelik), remove_ads (tek seferlik).
+/// Android anahtarı Play Console kaydından sonra --dart-define RC_KEY_ANDROID ile verilir.
 class RevenueCatService implements PurchasesService {
   static const noAdsEntitlement = 'no_ads';
   static const premiumEntitlement = 'premium';
-  static const _keyIos = String.fromEnvironment('RC_KEY_IOS');
+  // Herkese açık SDK anahtarı (gizli değildir). İstenirse --dart-define ile değiştirilebilir.
+  static const _keyIos = String.fromEnvironment('RC_KEY_IOS', defaultValue: 'appl_MhDOXVAbWkyqhKNgBKbxsXuKJtZ');
   static const _keyAndroid = String.fromEnvironment('RC_KEY_ANDROID');
 
   static String get apiKey => Platform.isIOS ? _keyIos : _keyAndroid;

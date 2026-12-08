@@ -33,3 +33,5 @@ Her kararın nedeni burada. Değiştirmek istediğin satırı söylemen yeterli.
 | 2026-12-07 | Premium yalnız uygulamada satın alınır; web'de satın alma yok | Web'de ödeme altyapısı yok. claude.ai önizlemesinde denemek için Premium açık. |
 | 2026-12-07 | Premium karakterler ilk açılışı yavaşlatmasın diye yalnız seçilince kurulur (`roster.js`) | 10 karakterin hepsini açılışta kurmak menüyü geciktirirdi. |
 | 2026-12-07 | Yayın: tüm ülkeler. Çin anakarası hariç | Çin App Store'unda oyunlar için devlet oyun lisansı (ISBN) gerekir ve Firebase/AdMob orada erişilemez. Diğer tüm ülkelerde mağaza, reklam ve çevrimiçi altyapı çalışır. |
+| 2026-12-08 | App Store: paket kimliği `com.furkycl.kasabaparkuru`, uygulama "Town Parkour" (Apple ID 6844447408), ana dil İngilizce (ABD) | Kullanıcı onayı. Paket kimliği artık değiştirilemez. |
+| 2026-12-08 | Ürünler: `premium_monthly` (aylık, ABD 9,99 $) ve `remove_ads` (tek seferlik, ABD 2,99 $); diğer ülkelerde Apple'ın hesapladığı yerel fiyatlar | Kullanıcı kararı. RevenueCat projesi "Kasaba Parkuru"; iOS SDK anahtarı herkese açık olduğu için kodda. |
