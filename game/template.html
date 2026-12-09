@@ -314,7 +314,7 @@ html.ads{--ad-h:64px}html.ads #levels{padding-bottom:calc(max(var(--sp-4),var(--
  <div class="lbl">Kontroller</div>
  <p class="help" id="ctrlHelp" data-i18n-html="ctrlHelp"><kbd>W A S D</kbd> veya oklar ile koş, <kbd>Boşluk</kbd> ile zıpla (basılı tutarsan daha yükseğe), fareyle sürükleyerek ya da <kbd>Q</kbd> <kbd>E</kbd> ile kamerayı çevir. <kbd>R</kbd> baştan, <kbd>Esc</kbd> duraklat.</p>
  <div id="sBuyRow"><div class="lbl">Satın alımlar</div><div class="row tight"><button class="btn" id="sNoAds">Reklamları kaldır</button><button class="btn" id="sRestore">Satın alımları geri yükle</button></div></div>
- <div class="lbl">Gizlilik</div><div class="row tight"><button class="btn" id="sPrivacy">Gizlilik politikası</button><button class="btn" id="sTerms">Kullanım şartları</button><button class="btn" id="sAdPrefs" hidden>Reklam izinleri</button></div>
+ <div class="lbl">Gizlilik</div><div class="row tight"><button class="btn" id="sPrivacy">Gizlilik politikası</button><button class="btn" id="sTerms">Kullanım şartları</button><button class="btn" id="sAdPrefs" hidden>Reklam tercihleri</button></div>
  <div class="row"><button class="btn danger" id="sDelete">Verilerimi sil</button></div>
  <p class="sm" id="sVer"></p>
 </div></div>
@@ -330,7 +330,7 @@ html.ads{--ad-h:64px}html.ads #levels{padding-bottom:calc(max(var(--sp-4),var(--
  </ul>
  <p class="sm" id="premNote" hidden></p>
  <div class="premcta" id="premCta"><p class="pprice" id="premPrice"></p><button class="btn gold big" id="premBuy">Premium'a geç</button><button class="btn gold big" id="premTry" hidden>Önizlemede dene</button></div>
- <p class="sm legalsm" id="premLegal">Aylık abonelik. Ödeme, satın almayı onayladığında mağaza hesabından alınır. Abonelik, dönem bitmeden en az 24 saat önce iptal edilmezse her ay otomatik yenilenir. Aboneliğini mağaza hesabının ayarlarından yönetebilir ve istediğin zaman iptal edebilirsin.</p>
+ <p class="sm legalsm" id="premLegal">Aylık abonelik. Ödeme, satın almayı onayladığında mağaza hesabından alınır. Abonelik, dönem bitmeden en az 24 saat önce iptal etmediğin sürece her ay otomatik olarak yenilenir. Aboneliğini mağaza hesabının ayarlarından yönetebilir ve istediğin zaman iptal edebilirsin.</p>
  <div class="row c"><button class="btn ghost" id="premRestore">Geri yükle</button><button class="btn ghost" id="premTerms">Kullanım şartları</button><button class="btn ghost" id="premPrivacy">Gizlilik politikası</button></div>
  <div class="row c tight"><button class="btn" id="premClose">Şimdi değil</button></div>
 </div></div>
@@ -364,7 +364,7 @@ html.ads{--ad-h:64px}html.ads #levels{padding-bottom:calc(max(var(--sp-4),var(--
 <div class="ov" id="result" hidden><div class="card res">
  <h2 id="rTitle"></h2><div class="big" id="rTime"></div>
  <div class="row"><span class="medal" id="rMedal"></span><span id="rPb" class="newpb"></span></div>
- <div class="stats"><div><span>Düşüş</span><b id="rDeaths">0</b></div><div><span>En iyin</span><b id="rBest">–</b></div><div><span>Tablodaki yerin</span><b id="rRank">–</b></div></div>
+ <div class="stats"><div><span>Düşüş</span><b id="rDeaths">0</b></div><div><span>Rekorun</span><b id="rBest">–</b></div><div><span>Sıralaman</span><b id="rRank">–</b></div></div>
  <div class="goals" id="rGoals"></div>
  <div class="row" id="rReviveRow" hidden><button class="btn gold" id="rRevive">Reklam izle, bir can daha al</button></div>
  <div class="row"><button class="btn pri" id="rNext">Sonraki bölüm</button><button class="btn" id="rAgain">Tekrar dene</button><button class="btn" id="rCopy">Paylaş</button><button class="btn ghost" id="rMenu">Menü</button></div>
@@ -386,13 +386,13 @@ html.ads{--ad-h:64px}html.ads #levels{padding-bottom:calc(max(var(--sp-4),var(--
  <div class="lbhead"><div class="lock" id="lbCount">1/2</div><div><h2>Online yarış</h2><p class="sub" id="lbStatus"></p></div></div>
  <ul class="plist" id="lbList"></ul>
  <p class="sm" id="lbTop"></p>
- <p class="sm">İki ya da daha fazla oyuncu bekleme alanına girince kilit açılır, 10 saniye sonra herkes aynı anda başlar. Parkur rastgele seçilir; ilk bitiren kazanır ve online sıralamada galibiyet alır.</p>
+ <p class="sm">İki ya da daha fazla oyuncu lobiye girince kilit açılır, 10 saniye sonra herkes aynı anda başlar. Parkur rastgele seçilir; ilk bitiren kazanır ve online sıralamada galibiyet alır.</p>
  <div class="row"><button class="btn" id="lbLeave">Ayrıl</button></div>
 </div></div>
 
 <div class="ov" id="raceRes" hidden><div class="card w-md">
  <h2 id="rrTitle">Yarış</h2><div id="rrBody"></div>
- <div class="row"><button class="btn pri" id="rrLobby">Bekleme alanına dön</button><button class="btn" id="rrBack">Yarışa devam</button></div>
+ <div class="row"><button class="btn pri" id="rrLobby">Lobiye dön</button><button class="btn" id="rrBack">Yarışa devam</button></div>
 </div></div>
 <div id="cd" hidden></div>
 

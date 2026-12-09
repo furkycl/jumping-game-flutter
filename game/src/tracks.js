@@ -93,7 +93,7 @@ const TRACKS = [
   { name: _t("Sarmal Kule"), w: 3, tip: _t("Gece. Taş sütunun etrafında dönerek tırman; neon ışıklar yolu gösterir."), segs: ['steps', 'spiral', 'tramp', 'spiral', 'updraft', 'crumbles'] },
   { name: _t("Yılan Yolu"), w: 4, tip: _t("Okyanus üstünde kıvrılan dar kirişler. Denize düşme."), segs: ['serpent', 'discs', 'pend', 'serpent', 'boost', 'wheel', 'serpent'] },
   { name: _t("Trambolin Adaları"), w: 4, tip: _t("Adadan adaya zıpla. Ayrılan yolda kısa ama riskli tarafı seçebilirsin."), segs: ['tramp', 'inv', 'tramp', 'fork', 'discs', 'tramp', 'boost', 'fork'] },
-  { name: _t("Dev Çark"), w: 3, tip: _t("Dönen çarkların üstünde süpürgeler. Çark seni taşırken zamanla."), segs: ['wheel', 'sw', 'wheel', 'spikes', 'spiral', 'lasers', 'wheel'] },
+  { name: _t("Dev Çark"), w: 3, tip: _t("Çarkların üstünde dönen kollar var. Çark seni taşırken doğru anı kolla."), segs: ['wheel', 'sw', 'wheel', 'spikes', 'spiral', 'lasers', 'wheel'] },
   { name: _t("Gece Maratonu"), w: 3, tip: _t("Çok uzun bir gece koşusu: her şeyden biraz, hepsi art arda."),
     segs: ['steps', 'serpent', 'tramp', 'wheel', 'crumbles', 'spiral', 'pend', 'fork', 'sw', 'blink', 'lasers', 'serpent', 'discs', 'updraft', 'wheel', 'spikes', 'tramp', 'inv', 'boost', 'spiral', 'conv', 'wheel'] },
 ];

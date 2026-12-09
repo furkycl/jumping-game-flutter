@@ -75,12 +75,12 @@ function renderMenu() {
   $('premBtn').hidden = !!platform.state.premium;
   $('worlds').innerHTML = GROUPS.map((w, i) => `<button class="opt" data-w="${i}" aria-pressed="${i === selWorld}">${i < 3 ? (i + 1) + '. ' : ''}${esc(w.name)}</button>`).join('');
   const lv = []; const G0 = GROUPS[selWorld]; for (let i = G0.from; i < G0.to; i++) { const L = LEVELS[i], md = medalOf(i, best[i]);
-    lv.push(`<button data-l="${i}" class="${i === selLevel ? 'sel' : ''}" ${unlocked(i) ? '' : 'disabled'} aria-label="${_t('Bölüm')} ${i + 1}: ${esc(L.name)}${unlocked(i) ? '' : ', ' + _t('kilitli')}" title="${esc(L.name)}">${L.brain ? _t("<span class=\"br\">zekâ</span>") : L.track ? `<span class="br">${L.len} m</span>` : ''}${md >= 0 && md < 3 ? `<span class="m" style="background:${MED[md][1]}"></span>` : ''}<span class="n">${i + 1}</span><span class="t">${best[i] != null ? fmt(best[i]) + _t(" sn") : unlocked(i) ? esc(L.name) : ic('lock')}</span></button>`); }
+    lv.push(`<button data-l="${i}" class="${i === selLevel ? 'sel' : ''}" ${unlocked(i) ? '' : 'disabled'} aria-label="${_t('Bölüm')} ${i + 1}: ${esc(L.name)}${unlocked(i) ? '' : ', ' + _t('kilitli')}" title="${esc(L.name)}">${L.brain ? _t("<span class=\"br\">bulmaca</span>") : L.track ? `<span class="br">${L.len} m</span>` : ''}${md >= 0 && md < 3 ? `<span class="m" style="background:${MED[md][1]}"></span>` : ''}<span class="n">${i + 1}</span><span class="t">${best[i] != null ? fmt(best[i]) + _t(" sn") : unlocked(i) ? esc(L.name) : ic('lock')}</span></button>`); }
   $('lvls').innerHTML = lv.join('');
   $('qual').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.q === quality));
   $('sLang').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === LANG));
   const done = LEVELS.filter((_, i) => i < 30 && best[i] != null).length;
-  $('totalLine').textContent = done === 30 ? _t("Toplam: ") + fmt(LEVELS.slice(0, 30).reduce((a, _, i) => a + best[i], 0)) + _t(" sn") : done + _t("/30 bölüm tamam");
+  $('totalLine').textContent = done === 30 ? _t("Toplam: ") + fmt(LEVELS.slice(0, 30).reduce((a, _, i) => a + best[i], 0)) + _t(" sn") : done + _t("/30 bölüm tamamlandı");
   const started = Object.keys(best).length > 0;
   $('playT').textContent = started ? _t("Devam et") : _t("Oyna"); $('playL').textContent = $('lvPlayL').textContent = _tf("Bölüm {0}: {1}", selLevel + 1, LEVELS[selLevel].name);
   const today = dailyBest && dailyBest.d === dayKey() ? dailyBest.t : null;
@@ -89,7 +89,7 @@ function renderMenu() {
   onlineLine();
   $('shopBtn').hidden = !(platform.isApp && platform.state.canBuy && !platform.state.noAds);
 }
-function onlineLine() { const n = lobbyPeers().length; $('onlineLine').textContent = n ? _tf("{0} oyuncu bekleme alanında", n) : _t("İlk bitiren kazanır"); }
+function onlineLine() { const n = lobbyPeers().length; $('onlineLine').textContent = n ? _tf("{0} oyuncu lobide", n) : _t("İlk bitiren kazanır"); }
 
 // ───────── karakter ekranı: canlı 3B karakter, portre kartları, ışıltı efektleri, tek ana düğme
 function buildChr() {
@@ -168,9 +168,9 @@ function onFinish(e) {
   if (pb) { best[i] = time; store.set('best', best); ghosts[i] = e.ghost; store.set('ghosts', ghosts); submit(); }
   setTimeout(() => {
     show('result'); $('rReviveRow').hidden = true; $('rAgain').textContent = _t("Tekrar dene"); const L = LEVELS[i];
-    $('rTitle').textContent = _tf("{0} · {1} tamam", i + 1, L.name); $('rTime').textContent = fmt(time) + _t(" sn");
+    $('rTitle').textContent = _tf("{0} · {1} tamamlandı", i + 1, L.name); $('rTime').textContent = fmt(time) + _t(" sn");
     $('rMedal').innerHTML = `<i style="background:${MED[md][1]};${md === 3 ? "border:2px dashed var(--mut)" : ''}"></i>${MED[md][0]}`;
-    $('rPb').textContent = pb ? (prev == null ? _t("İlk bitiriş!") : _t("Yeni rekor! ") + fmt(prev - time) + _t(" sn daha hızlı")) : _t("Rekorun ") + fmt(prev) + _t(" sn · ") + fmt(time - prev) + _t(" sn geridesin");
+    $('rPb').textContent = pb ? (prev == null ? _t("İlk kez bitirdin!") : _t("Yeni rekor! ") + fmt(prev - time) + _t(" sn daha hızlı")) : _t("Rekorun ") + fmt(prev) + _t(" sn · ") + fmt(time - prev) + _t(" sn geridesin");
     $('rDeaths').textContent = e.deaths; $('rBest').textContent = fmt(best[i]) + _t(" sn"); $('rRank').textContent = rankOf(i) || '–';
     const nxt = md > 0 ? _tf("Sıradaki hedef: {0} için {1} sn.", MED[md - 1][0].toLowerCase(), fmt(L.medals[md - 1])) : _t("Altın senin. Şimdi tablodakileri geç.");
     $('rGoals').textContent = _tf("Altın {0} · Gümüş {1} · Bronz {2} sn. {3}", fmt(L.medals[0]), fmt(L.medals[1]), fmt(L.medals[2]), nxt);
@@ -259,7 +259,7 @@ function renderBoard() {
   if (dbState === 'off') { body.innerHTML = ''; note.textContent = _t("Ortak skor tablosu bu görünümde kullanılamıyor. Rekorların bu cihazda saklanıyor."); return; }
   if (dbState === 'loading') { body.innerHTML = ''; note.textContent = _t("Tablo yükleniyor…"); return; }
   const rows = sorted(bTab); const agg = bTab[0] === 't' || bTab[0] === 'w'; const [a, b] = bTab === 'tot' ? [0, 30] : bTab[0] === 'w' ? [(+bTab[1]) * 10, (+bTab[1]) * 10 + 10] : [0, 0];
-  if (!rows.length) { body.innerHTML = ''; note.textContent = _t("Henüz kimse burada süre bırakmadı. İlk sen ol!"); return; }
+  if (!rows.length) { body.innerHTML = ''; note.textContent = _t("Burada henüz kimsenin süresi yok. İlk sen ol!"); return; }
   body.innerHTML = `<table><thead><tr><th class="rk">#</th><th>${_t('Oyuncu')}</th><th>${_t('Karakter')}</th>${agg ? _t("<th class=\"r\">Bölüm</th>") : ''}<th class="r">${agg ? _t('Toplam') : _t("Süre")}</th></tr></thead><tbody>` +
     rows.slice(0, 25).map((r, k) => { const ci = charIndex(+r.c || 0); const tm = agg ? fmt(sumB(r, a, b)) : fmt(+r.b[bTab]); const md = agg ? -1 : medalOf(+bTab, +r.b[bTab]);
       return `<tr class="${r.id === me ? 'me' : ''}"><td class="rk">${k + 1}</td><td>${esc(names[r.id] || (r.id === me ? _t('Sen') : _t('Oyuncu')))}</td><td>${esc(ROSTER[ci].ad)}</td>${agg ? `<td class="r">${cntB(r, a, b)}/${b - a}</td>` : ''}<td class="r">${md >= 0 && md < 3 ? `<span class="dot" style="display:inline-block;background:${MED[md][1]}"></span> ` : ''}${tm} sn</td></tr>`; }).join('') + '</tbody></table>';
@@ -294,7 +294,7 @@ function onEndlessDeath(n) {
 function dailyFinished(e) {
   const key = dayKey(), prev = dailyBest && dailyBest.d === key ? dailyBest.t : null, pb = prev == null || e.time < prev;
   if (pb) { dailyBest = { d: key, t: e.time }; store.set('daily', dailyBest); if (db && me && writeOk) db.doc('daily/' + me).set({ d: key, t: e.time, c: charIdx, at: Date.now() }).catch(() => {}); }
-  setTimeout(() => modeResult(_t("Günün Parkuru tamam"), fmt(e.time) + _t(" sn"), pb ? (prev == null ? _t("Bugünün ilk bitirişi!") : _t("Yeni rekor! ") + fmt(prev - e.time) + _t(" sn daha hızlı")) : _t("Bugünkü rekorun ") + fmt(prev) + _t(" sn"),
+  setTimeout(() => modeResult(_t("Günün Parkuru tamamlandı"), fmt(e.time) + _t(" sn"), pb ? (prev == null ? _t("Bugün ilk kez bitirdin!") : _t("Yeni rekor! ") + fmt(prev - e.time) + _t(" sn daha hızlı")) : _t("Bugünkü rekorun ") + fmt(prev) + _t(" sn"),
     _tf("{0} düşüş · Yarın yeni parkur", e.deaths), _tf("Kasaba Parkuru · Günün Parkuru ({0}): {1} sn. Geçebilir misin?", key, fmt(e.time)), rankIn(sortedDaily())), 1500);
 }
 function modeResult(title, big, pbText, goals, share, rank) {
@@ -313,7 +313,7 @@ async function ensureNames(ids) { if (!U) return; const need = ids.filter(id => 
 function renderModeBoard(body, note, kind) {
   if (dbState !== 'ok') { body.innerHTML = ''; note.textContent = _t("Ortak tablo bu görünümde kullanılamıyor."); return; }
   const rows = kind === 'daily' ? sortedDaily() : sortedEndless();
-  if (!rows.length) { body.innerHTML = ''; note.textContent = kind === 'daily' ? _t("Bugün henüz kimse Günün Parkuru'nu bitirmedi. İlk sen ol!") : _t("Henüz sonsuz koşu yapan yok."); return; }
+  if (!rows.length) { body.innerHTML = ''; note.textContent = kind === 'daily' ? _t("Bugün henüz kimse Günün Parkuru'nu bitirmedi. İlk sen ol!") : _t("Henüz Sonsuz Koşu oynayan yok."); return; }
   body.innerHTML = `<table><thead><tr><th class="rk">#</th><th>Oyuncu</th><th class="r">${kind === 'daily' ? _t("Süre") : _t('Mesafe')}</th></tr></thead><tbody>` + rows.slice(0, 25).map((r, k) =>
     `<tr class="${r.id === me ? 'me' : ''}"><td class="rk">${k + 1}</td><td>${esc(names[r.id] || (r.id === me ? _t('Sen') : _t('Oyuncu')))}</td><td class="r">${kind === 'daily' ? fmt(+r.t) + _t(" sn") : (+r.m | 0) + ' m'}</td></tr>`).join('') + '</tbody></table>';
   note.textContent = kind === 'daily' ? _t("Günün Parkuru her gün gece yarısı değişir; tablo yalnız bugünün sürelerini gösterir.") : _t("Sonsuz Koşu: 3 canla gidilen en uzun mesafe.");
@@ -451,7 +451,7 @@ function renderLobby() {
   const waiting = lob.filter(p => kpOf(p).st === 'lobby'), racing = lob.filter(p => kpOf(p).st !== 'lobby');
   const left = RACE.rid && RACE.startPerf ? Math.ceil((RACE.startPerf - performance.now()) / 1000) : null;
   $('lbCount').textContent = left != null && left > 0 ? left : waiting.length >= 2 ? '…' : waiting.length + '/2';
-  st.textContent = left != null && left > 0 ? _tf("Kilit açıldı! Yarış {0} sn içinde başlıyor: {1} ({2} m)", left, LEVELS[RACE.tr].name, LEVELS[RACE.tr].len) : waiting.length < 2 ? _t("Bekleme alanı kilitli. En az bir rakip daha bekleniyor; bir arkadaşını çağır, o da Online yarış'a girsin.") : _t("Yarış hazırlanıyor…");
+  st.textContent = left != null && left > 0 ? _tf("Kilit açıldı! Yarış {0} sn içinde başlıyor: {1} ({2} m)", left, LEVELS[RACE.tr].name, LEVELS[RACE.tr].len) : waiting.length < 2 ? _t("Lobi kilitli. En az bir rakip daha bekleniyor; bir arkadaşını çağır, o da Online yarış'a girsin.") : _t("Yarış hazırlanıyor…");
   list.innerHTML = waiting.map(p => `<li><span class="dot" style="background:${DOTS[kpOf(p).ch | 0] || '#888'}"></span>${esc(peerName(p))}<span class="sm" style="margin:0 0 0 auto">${esc(ROSTER[charIndex(kpOf(p).ch)].ad)}</span></li>`).join('') +
     (racing.length ? _tf("<li class=\"sm\">Şu an yarışta: {0} oyuncu</li>", racing.length) : '');
   const top = raceBoard.filter(r => +r.w > 0).sort((a, b) => b.w - a.w).slice(0, 3);
@@ -512,7 +512,7 @@ $('shopClose').onclick = pop;
 $('shopBuy').onclick = async () => {
   $('shopBuy').disabled = true; const r = await platform.buyNoAds(); $('shopBuy').disabled = false;
   if (r && r.ok) { toast(_t("Teşekkürler! Reklamlar kaldırıldı.")); pop(); renderMenu(); }
-  else if (!(r && r.cancelled)) toast(_t("Satın alma tamamlanamadı. Sonra yeniden dene."));
+  else if (!(r && r.cancelled)) toast(_t("Satın alma tamamlanamadı. Daha sonra tekrar dene."));
 };
 async function restorePurchases() { const r = await platform.restore(); toast(r && (r.noAds || r.premium) ? _t("Satın alımın geri yüklendi") : _t("Geri yüklenecek satın alım bulunamadı")); renderSettings(); renderMenu(); }
 $('shopRestore').onclick = () => restorePurchases();
@@ -530,7 +530,7 @@ function openPremium() {
   $('premBuy').hidden = !canBuy;
   $('premLegal').hidden = !platform.isApp;
   const note = PREVIEW && !owned ? (isPremium() ? _t('Bu önizlemede Premium açık. Satın alma uygulamada.') : _t('Bu bir önizleme. Satın alma uygulamada; burada Premium\'u ücretsiz deneyebilirsin.'))
-    : !platform.isApp ? _t('Premium üyelik iOS ve Android uygulamasından alınır. Uygulamada aldığın üyelik aynı mağaza hesabıyla her cihazında geçerli.')
+    : !platform.isApp ? _t('Premium üyelik iOS ve Android uygulamasından satın alınır. Uygulamada aldığın üyelik aynı mağaza hesabıyla her cihazında geçerli.')
     : !owned && !st.canSub ? _t('Mağazaya şu an ulaşılamıyor. Biraz sonra yeniden dene.') : '';
   $('premNote').textContent = note; $('premNote').hidden = !note;
   $('premRestore').hidden = !platform.isApp;
@@ -551,7 +551,7 @@ $('premRestore').onclick = () => restorePurchases();
 $('premBuy').onclick = async () => {
   $('premBuy').disabled = true; const r = await platform.buyPremium(); $('premBuy').disabled = false;
   if (r && r.ok) { toast(_t('Premium açıldı! Yeni karakterlerin ve ışıltıların hazır.')); pop(); if (!look) G.setFx(usableFx()); }
-  else if (!(r && r.cancelled)) toast(_t('Satın alma tamamlanamadı. Sonra yeniden dene.'));
+  else if (!(r && r.cancelled)) toast(_t('Satın alma tamamlanamadı. Daha sonra tekrar dene.'));
 };
 
 // ───────── Yasal metinler ve onay
@@ -568,7 +568,7 @@ const ONB = [
     '<svg viewBox="0 0 180 140" class="art"><rect x="10" y="100" width="50" height="14" rx="4" fill="#4ade80"/><rect x="80" y="78" width="40" height="14" rx="4" fill="#f97316"/><rect x="138" y="56" width="34" height="14" rx="4" fill="#60a5fa"/><path d="M40 92 Q70 40 98 70" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="6 7" stroke-linecap="round"/><circle cx="40" cy="86" r="10" fill="#ffc83d"/></svg>'],
   [_t("Kafanı da kullan"), _t("Bazı bölümler bulmaca gibi: anahtarı topla, lambaları doğru sırayla yak, gizli yolu bul."),
     '<svg viewBox="0 0 180 140" class="art"><circle cx="50" cy="70" r="16" fill="#facc15"/><circle cx="90" cy="70" r="16" fill="#334155"/><circle cx="130" cy="70" r="16" fill="#facc15"/><text x="50" y="76" font-size="16" text-anchor="middle" font-weight="800" fill="#1e293b">1</text><text x="130" y="76" font-size="16" text-anchor="middle" font-weight="800" fill="#1e293b">2</text><text x="90" y="76" font-size="16" text-anchor="middle" font-weight="800" fill="#94a3b8">?</text></svg>'],
-  [_t("Arkadaşlarınla yarış"), _t("Günün Parkuru herkese aynı. Online yarışta ilk bitiren kazanır ve sıralamaya yazılır."),
+  [_t("Arkadaşlarınla yarış"), _t("Günün Parkuru herkese aynı. Online yarışta ilk bitiren kazanır ve sıralamada yükselir."),
     '<svg viewBox="0 0 180 140" class="art"><rect x="70" y="40" width="40" height="70" rx="6" fill="#ffc83d"/><rect x="24" y="64" width="40" height="46" rx="6" fill="#cbd5e1"/><rect x="116" y="80" width="40" height="30" rx="6" fill="#d97706"/><text x="90" y="80" font-size="26" text-anchor="middle" font-weight="900" fill="#1e293b">1</text></svg>'],
 ];
 let onbI = 0;

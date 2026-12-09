@@ -16,7 +16,7 @@ abstract class AdsService {
   /// Ana menüdeki alt banner'ı gösterir ya da gizler.
   void setBanner(bool visible);
 
-  /// Reklam izinleri formunu yeniden açar (Ayarlar → Reklam izinleri).
+  /// Reklam tercihleri formunu yeniden açar (Ayarlar → Reklam tercihleri).
   Future<void> showPrivacyOptions();
 
   /// Reklamsız sürüm satın alındığında tüm reklamları kapatır.

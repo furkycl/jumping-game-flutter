@@ -12,7 +12,7 @@ export const PRIVACY_TR = c => `
 <h3>Skor tabloları ve online yarış</h3>
 <p>Skor tablosuna katıldığında oyun sana rastgele bir oyuncu kimliği verir. Bu kimlikle birlikte süren, mesafen, seçtiğin karakter ve yazdığın oyuncu adı sunucuya gönderilir ve diğer oyunculara gösterilir. Gerçek adını yazmak zorunda değilsin. Bu bilgiler Google Firebase üzerinde, Avrupa Birliği'nde tutulur.</p>
 <h3>Reklamlar</h3>
-<p>Ücretsiz sürümde reklam gösterilir. Uygulamada Google AdMob, web sitesinde Google AdSense kullanılır. Bu hizmetler reklam kimliği, cihaz ve yaklaşık konum gibi bilgileri reklam göstermek ve ölçmek için kullanabilir. Avrupa Ekonomik Alanı, Birleşik Krallık ve İsviçre'de ilk açılışta izin sorulur; tercihini Ayarlar → Reklam izinleri bölümünden değiştirebilirsin. iOS'ta seni izleme izni ayrıca sorulur ve reddedersen yalnızca kişiselleştirilmemiş reklamlar görürsün.</p>
+<p>Ücretsiz sürümde reklam gösterilir. Uygulamada Google AdMob, web sitesinde Google AdSense kullanılır. Bu hizmetler reklam kimliği, cihaz ve yaklaşık konum gibi bilgileri reklam göstermek ve ölçmek için kullanabilir. Avrupa Ekonomik Alanı, Birleşik Krallık ve İsviçre'de ilk açılışta izin sorulur; tercihini Ayarlar → Reklam tercihleri bölümünden değiştirebilirsin. iOS'ta seni izleme izni ayrıca sorulur ve reddedersen yalnızca kişiselleştirilmemiş reklamlar görürsün.</p>
 <h3>Satın alımlar</h3>
 <p>"Reklamları kaldır" satın alımı ve Premium üyelik App Store veya Google Play üzerinden yapılır. Ödeme bilgilerini biz görmeyiz. Satın alımların ve aboneliğin durumu RevenueCat hizmetiyle doğrulanır.</p>
 <h3>Çocuklar</h3>
