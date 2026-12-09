@@ -1,28 +1,28 @@
-Elle tasarlanmış 3B bir parkur dünyasında koş, zıpla ve yarış.
+Elle tasarlanmış 3D parkur dünyasında koş, zıpla ve yarış.
 
-Kasaba Parkuru kolay başlar, her bölümde biraz daha zorlaşır. Hiçbir zaman imkansız değildir ve bazı bölümler kafanı da çalıştırır: gizli anahtarı bul, lambaları doğru sırayla yak, doğru portalı seç, kırmızı ve mavi bloklar yer değiştirirken zıplamalarını say.
+Kasaba Parkuru kolay başlar, her bölümde biraz daha zorlaşır. Hiçbir bölüm imkânsız değil ama bazılarında kafanı da çalıştırman gerekir: gizli anahtarı bul, lambaları doğru sırayla yak, doğru portalı seç, kırmızı ve mavi bloklar yer değiştirirken zıplamalarını say.
 
 İÇİNDE NELER VAR
 • Üç dünyada 30 bölüm: Yeşil Vadi, Kızıl Kanyon ve Buz Kalesi
 • Hızlı Tur'dan zorlu Ölüm Koşusu'na ve Gece Maratonu'na kadar 11 uzun parkur
-• Günün Parkuru: her gün yepyeni, herkese aynı parkur
+• Günün Parkuru: her gün yepyeni bir parkur, herkes için aynı
 • Sonsuz Koşu: 3 canla ne kadar uzağa gidebilirsin?
-• Online yarış: iki ya da daha fazla oyuncu gelince bekleme alanı açılır, herkes aynı anda başlar, ilk bitiren kazanır
+• Online yarış: iki ya da daha fazla oyuncu gelince lobi açılır, herkes aynı anda başlar, ilk bitiren kazanır
 • Her bölümde altın, gümüş ve bronz süre hedefi; en iyi koşunun hayaletiyle yarış
 • Her bölüm, Günün Parkuru, Sonsuz Koşu ve online galibiyetler için skor tabloları
 • Dört karakter: Şövalye, Android, Parkurcu ve Büyücü
-• Gerçekçi ışıklandırma, akıcı animasyonlar ve doğal hissettiren fizik
+• Gerçekçi ışıklandırma, akıcı animasyonlar ve gerçekçi fizik
 
-ADİL OYUN
-• Oynarken reklam yok. Bölüm aralarında, birkaç bölümde bir kısa reklam çıkabilir
-• Ödüllü reklamlar her zaman senin seçimin: Sonsuz Koşu'da bir can daha ya da takıldığın bölümü atlamak
-• Tek seferlik satın almayla reklamları kaldır. Abonelik yok
+REKLAMLAR
+• Bölüm oynarken reklam çıkmaz. Kısa bir reklam yalnızca bölüm aralarında, birkaç bölümde bir çıkabilir
+• Ödüllü reklamı izleyip izlememek sana kalmış: izlersen Sonsuz Koşu'da bir can daha alır ya da takıldığın bölümü atlarsın
+• Reklamları tek seferlik bir ödemeyle kaldırabilirsin. Bunun için abonelik gerekmez
 
 PREMIUM (İSTEĞE BAĞLI AYLIK ABONELİK)
 • 6 özel karakter: Yıldız, Peri, Kaykaycı, Astronot, Samuray ve Siber Ninja
 • Online yarışta herkesin gördüğü 6 ışıltı efekti (Yıldız Tozu, Kalpler, Neon İz, Alev, Gökkuşağı, Kar Taneleri)
 • Hiç reklam yok
-Premium, dönem bitmeden en az 24 saat önce iptal edilmezse her ay otomatik yenilenir. Ödeme, onayladığında mağaza hesabından alınır. Hesap ayarlarından istediğin zaman yönetebilir ve iptal edebilirsin.
+Premium aboneliği, dönem bitmeden en az 24 saat önce iptal etmediğin sürece her ay otomatik olarak yenilenir. Ödeme, satın almayı onayladığında mağaza hesabından alınır. Aboneliğini hesap ayarlarından yönetebilir, istediğin zaman iptal edebilirsin.
 Kullanım şartları: https://kasaba-parkuru.web.app/terms
 Gizlilik politikası: https://kasaba-parkuru.web.app/privacy
 
