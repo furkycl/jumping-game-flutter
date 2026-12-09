@@ -12,7 +12,7 @@ export const PRIVACY_TR = c => `
 <h3>Skor tabloları ve online yarış</h3>
 <p>Skor tablosuna katıldığında oyun sana rastgele bir oyuncu kimliği verir. Bu kimlikle birlikte süren, mesafen, seçtiğin karakter ve yazdığın oyuncu adı sunucuya gönderilir ve diğer oyunculara gösterilir. Gerçek adını yazmak zorunda değilsin. Bu bilgiler Google Firebase üzerinde, Avrupa Birliği'nde tutulur.</p>
 <h3>Reklamlar</h3>
-<p>Ücretsiz sürümde reklam gösterilir. Uygulamada Google AdMob, web sitesinde Google AdSense kullanılır. Bu hizmetler reklam kimliği, cihaz ve yaklaşık konum gibi bilgileri reklam göstermek ve ölçmek için kullanabilir. Avrupa Ekonomik Alanı, Birleşik Krallık ve İsviçre'de ilk açılışta izin sorulur; tercihini Ayarlar → Reklam tercihleri bölümünden değiştirebilirsin. iOS'ta seni izleme izni ayrıca sorulur ve reddedersen yalnızca kişiselleştirilmemiş reklamlar görürsün.</p>
+<p>Ücretsiz sürümde reklam gösterilir. Uygulamada Google AdMob, web sitesinde Google AdSense kullanılır. Bu hizmetler reklam kimliği, cihaz ve yaklaşık konum gibi bilgileri reklam göstermek ve ölçmek için kullanabilir. Avrupa Ekonomik Alanı, Birleşik Krallık ve İsviçre'de ilk açılışta izin sorulur; tercihini Ayarlar → Reklam tercihleri bölümünden değiştirebilirsin. iOS'ta etkinliğinin izlenmesi için ayrıca izin istenir; reddedersen yalnızca kişiselleştirilmemiş reklamlar görürsün.</p>
 <h3>Satın alımlar</h3>
 <p>"Reklamları kaldır" satın alımı ve Premium üyelik App Store veya Google Play üzerinden yapılır. Ödeme bilgilerini biz görmeyiz. Satın alımların ve aboneliğin durumu RevenueCat hizmetiyle doğrulanır.</p>
 <h3>Çocuklar</h3>
@@ -30,7 +30,7 @@ export const TERMS_TR = c => `
 <h3>Satın alımlar</h3>
 <p>"Reklamları kaldır" tek seferlik bir satın alımdır, abonelik değildir. Aynı mağaza hesabıyla başka cihazda "Satın alımları geri yükle" ile geri alabilirsin. İadeler App Store veya Google Play kurallarına göre yapılır.</p>
 <h3>Premium üyelik</h3>
-<p>Premium aylık bir aboneliktir. Özel karakterleri ve ışıltı efektlerini açar, reklamları kaldırır. Ödeme, satın almayı onayladığında App Store ya da Google Play hesabından alınır. Abonelik, dönem bitmeden en az 24 saat önce iptal edilmezse her ay aynı fiyattan otomatik yenilenir. Aboneliğini mağaza hesabının ayarlarından yönetebilir ve istediğin zaman iptal edebilirsin; iptal ettiğinde dönem sonuna kadar Premium açık kalır. Fiyat ülkene göre mağazada gösterilir.</p>
+<p>Premium aylık bir aboneliktir. Özel karakterleri ve ışıltı efektlerini açar, reklamları kaldırır. Ödeme, satın almayı onayladığında App Store ya da Google Play hesabından alınır. Abonelik, dönem bitmeden en az 24 saat önce iptal etmediğin sürece her ay aynı fiyattan otomatik olarak yenilenir. Aboneliğini mağaza hesabının ayarlarından yönetebilir ve istediğin zaman iptal edebilirsin; iptal ettiğinde dönem sonuna kadar Premium açık kalır. Fiyat ülkene göre mağazada gösterilir.</p>
 <h3>Hizmetin değişmesi</h3>
 <p>Oyunu güncelleyebilir, bölümleri değiştirebilir ya da çevrimiçi özellikleri durdurabiliriz. Oyun olduğu gibi sunulur.</p>
 <h3>İletişim</h3>
