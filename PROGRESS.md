@@ -22,13 +22,15 @@ Durum: **Faz 4: satılabilir arayüz ve platform hizmetleri** devam ediyor.
 - [x] android/ ve ios/ klasörlerini CI üzerinden üret, paket kimliğini ayarla (`com.furkycl.kasabaparkuru`)
 - [ ] iOS imzalama ve TestFlight (Mac'te Xcode gerekir)
 - [ ] Mağaza ekran görüntüleri (metinler hazır: `store/`)
-- [ ] App Store Connect ve Play Console uygulama kayıtları
-- [ ] Web sürümünü Firebase Hosting'e yayınla
+- [x] App Store Connect uygulama kaydı (Town Parkour, 6844447408), abonelik ve ürün
+- [ ] Play Console uygulama kaydı
+- [x] Web sürümü yayında: https://kasaba-parkuru.web.app
 
 ## Senin yapman gerekenler (sırası geldikçe tek tek anlatılacak)
 - [x] Apple Developer hesabı var
 - [ ] Google Play Console ($25): yeni hesapta 14 gün / 12 testçi kapalı test şartı var
-- [ ] Cloud Shell yetkisi (web yayını için anahtarsız bağlantı)
+- [x] Cloud Shell yetkisi (web yayını için anahtarsız bağlantı)
 - [ ] Alan adı ve destek e-postası yönlendirmesi (AdSense ve app-ads.txt için gerekli)
-- [ ] RevenueCat: ürünleri, entitlement'ları (premium, no_ads) ve offering'i bağla
-- [ ] App Store Connect: abonelik ve ürün için görünen ad/açıklama (TR/EN), inceleme ekran görüntüsü
+- [x] RevenueCat: premium_monthly → premium, remove_ads → no_ads, `default` offering (monthly + lifetime)
+- [x] App Store Connect: abonelik, grup ve ürün için görünen ad/açıklama (TR/EN), 175 ülkede satışa açık
+- [ ] App Store Connect: inceleme ekran görüntüleri (abonelik ve ürün), uygulama sayfası Türkçe çevirisi
