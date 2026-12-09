@@ -11,7 +11,7 @@ Kasaba Parkuru kolay başlar, her bölümde biraz daha zorlaşır. Hiçbir böl�
 • Her bölümde altın, gümüş ve bronz süre hedefi; en iyi koşunun hayaletiyle yarış
 • Her bölüm, Günün Parkuru, Sonsuz Koşu ve online galibiyetler için skor tabloları
 • Dört karakter: Şövalye, Android, Parkurcu ve Büyücü
-• Gerçekçi ışıklandırma, akıcı animasyonlar ve gerçekçi fizik
+• Gerçekçi ışıklandırma ve fizik, akıcı animasyonlar
 
 REKLAMLAR
 • Bölüm oynarken reklam çıkmaz. Kısa bir reklam yalnızca bölüm aralarında, birkaç bölümde bir çıkabilir
