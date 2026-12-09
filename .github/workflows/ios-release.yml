@@ -1,0 +1,73 @@
+name: iOS yayın derlemesi (TestFlight)
+
+# İmzalı iOS paketi derler ve App Store Connect'e (TestFlight) yükler.
+# İmzalama Apple'ın bulut imzalamasıyla yapılır: sertifika ve profil gerekmez,
+# yalnızca App Store Connect API anahtarı (Admin) kullanılır.
+# Gizli değer: ASC_KEY_P8 (AuthKey_*.p8 dosyasının içeriği).
+on:
+  workflow_dispatch:
+
+env:
+  TEAM_ID: P24FJT293T
+  ASC_KEY_ID: 6DCK9NM647
+  ASC_ISSUER_ID: d2b5c147-c018-405e-b3f4-e71cbafe2780
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+
+      - name: API anahtarını yaz
+        env:
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          test -n "$P8" || { echo "ASC_KEY_P8 gizli değeri eksik"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/asc"
+          printf '%s\n' "$P8" > "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8"
+          chmod 600 "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8"
+
+      - name: Flutter derlemesi (imzasız)
+        # Derleme numarası her çalıştırmada artar; App Store aynı numarayı iki kez kabul etmez.
+        run: flutter build ios --release --no-codesign --build-number=${{ github.run_number }}
+
+      - name: Arşivle (bulut imzalama)
+        run: |
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            DEVELOPMENT_TEAM=$TEAM_ID CODE_SIGN_STYLE=Automatic \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8" \
+            -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID \
+            archive | tail -n 40
+
+      - name: App Store Connect'e yükle
+        run: |
+          cat > "$RUNNER_TEMP/export.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/out" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8" \
+            -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID
+
+      - name: Anahtarı temizle
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"
