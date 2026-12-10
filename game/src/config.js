@@ -5,7 +5,7 @@ export const CONFIG = {
   adsenseClient: 'ca-pub-4152822010790019',
   adsenseTest: false,
   // Destek e-postası ve web adresi: mağaza kayıtlarında ve yasal metinlerde kullanılır.
-  contactEmail: '',
+  contactEmail: 'townparkour.support@gmail.com',
   siteUrl: 'https://kasaba-parkuru.web.app',
   // Firebase web yapılandırması (Firebase konsolu → Proje ayarları → Web uygulaması). Boşsa çevrimiçi özellikler kapalı.
   firebase: {
