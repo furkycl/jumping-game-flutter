@@ -39,7 +39,8 @@ jobs:
           for k in RC_KEY_ANDROID; do
             v="${!k}"; [ -n "$v" ] && DEFINES="$DEFINES --dart-define=$k=$v"
           done
-          flutter build appbundle --release $DEFINES
+          # Sürüm kodu her çalıştırmada artar; Play aynı kodu iki kez kabul etmez.
+          flutter build appbundle --release --build-number=$((100 + ${{ github.run_number }})) $DEFINES
       - name: Anahtarı temizle
         if: always()
         run: rm -f android/key.properties "$RUNNER_TEMP/upload.jks"

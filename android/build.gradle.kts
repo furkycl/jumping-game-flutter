@@ -18,6 +18,13 @@ subprojects {
 subprojects {
     project.evaluationDependsOn(":app")
 }
+// Yayın derlemesindeki "lintVital" denetimi webview_flutter_android eklentisinde
+// lint aracının kendi hatasıyla çöküyor; derlemeyi bu yüzden durdurmasın.
+subprojects {
+    tasks.configureEach {
+        if (name.startsWith("lintVital")) enabled = false
+    }
+}
 
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
