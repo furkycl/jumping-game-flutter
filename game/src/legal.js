@@ -23,10 +23,10 @@ export const PRIVACY_TR = c => `
 <p>Verilerinin silinmesini istersen ya da bir sorun olursa ${contact(c)} üzerinden yaz.</p>`;
 
 export const TERMS_TR = c => `
-<p>Son güncelleme: 7 Aralık 2026</p>
+<p>Son güncelleme: 12 Aralık 2026</p>
 <p>Kasaba Parkuru'yu indirerek ya da oynayarak bu şartları kabul etmiş olursun.</p>
 <h3>Oyunu kullanma</h3>
-<p>Oyun kişisel ve ticari olmayan kullanım içindir. Hile yapmak, skor tablosunu bozmak ya da diğer oyuncuları rahatsız edecek adlar kullanmak yasaktır. Bu durumda kayıtların silinebilir.</p>
+<p>Oyun kişisel ve ticari olmayan kullanım içindir. Hile yapmak, skor tablosunu bozmak ya da diğer oyuncuları rahatsız edecek adlar kullanmak yasaktır. Uygunsuz adlar otomatik olarak gizlenir. Skor tablosunda ya da online lobide bir oyuncuya dokunarak onu bildirebilir veya engelleyebilirsin. Bildirimleri 24 saat içinde inceler, kurala uymayan kayıtları siler ve gerekirse oyuncuyu tablolardan çıkarırız.</p>
 <h3>Satın alımlar</h3>
 <p>"Reklamları kaldır" tek seferlik bir satın alımdır, abonelik değildir. Aynı mağaza hesabıyla başka cihazda "Satın alımları geri yükle" ile geri alabilirsin. İadeler App Store veya Google Play kurallarına göre yapılır.</p>
 <h3>Premium üyelik</h3>
@@ -55,10 +55,10 @@ export const PRIVACY_EN = c => `
 <p>For data requests or any problem, write to ${contactEn(c)}.</p>`;
 
 export const TERMS_EN = c => `
-<p>Last updated: December 7, 2026</p>
+<p>Last updated: December 12, 2026</p>
 <p>By downloading or playing Town Parkour you agree to these terms.</p>
 <h3>Using the game</h3>
-<p>The game is for personal, non-commercial use. Cheating, tampering with the leaderboards or using offensive player names is not allowed, and such entries may be removed.</p>
+<p>The game is for personal, non-commercial use. Cheating, tampering with the leaderboards or using offensive player names is not allowed. Offensive names are hidden automatically. Tap a player on a leaderboard or in the online lobby to report or block them. We review reports within 24 hours, remove entries that break these rules and, if needed, remove the player from the leaderboards.</p>
 <h3>Purchases</h3>
 <p>"Remove ads" is a one-time purchase, not a subscription. You can get it back on another device with the same store account using "Restore purchases". Refunds follow App Store or Google Play rules.</p>
 <h3>Premium membership</h3>

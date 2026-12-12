@@ -10,6 +10,7 @@ import { backend } from './backend.js';
 import { ROSTER, CHAR_COUNT, charIndex, isPremiumChar } from './roster.js';
 import { FX, fxIndex } from './fx.js';
 import { portraits } from './portrait.js';
+import { cleanName } from './moderation.js';
 translateDom();
 
 const $ = id => document.getElementById(id);
@@ -218,6 +219,8 @@ if (coarse) {
 }
 
 // ───────── ortak skor tablosu (yalnız web sürümü)
+let blocked = new Set(store.get('blocked', []));
+const vis = r => !blocked.has(r.id);
 let db = null, U = null, me = null, scores = [], names = {}, bTab = 'tot', dbState = 'loading', writeQ = Promise.resolve(), writeOk = true;
 function myDoc() { const n = LEVELS.filter((_, i) => i < 30 && best[i] != null).length; const b = {}; for (const k in best) b[k] = best[k];
   return { c: charIdx, b, n, tot: n === 30 ? +LEVELS.slice(0, 30).reduce((a, _, i) => a + best[i], 0).toFixed(3) : null, at: Date.now() }; }
@@ -234,7 +237,7 @@ async function initDb() {
       if (mine) for (const k in mine.b) { const v = +mine.b[k]; if (isFinite(v) && v > 0 && LEVELS[k] && (best[k] == null || v < best[k])) best[k] = v; }
       if (mine) for (const k in best) if (mine.b[k] == null || best[k] < +mine.b[k]) changed = true;
       store.set('best', best); if (changed && Object.keys(best).length) submit();
-      const ids = scores.map(r => r.id); try { const ps = await U.profiles(ids); for (const id of ids) names[id] = (ps && ps[id] && ps[id].name) || ''; } catch {}
+      const ids = scores.map(r => r.id); try { const ps = await U.profiles(ids); for (const id of ids) names[id] = cleanName(ps && ps[id] && ps[id].name); } catch {}
       renderBoard(); if (!$('menu').hidden) renderMenu();
     }, () => { clearTimeout(to); dbState = 'off'; renderBoard(); });
   } catch { dbState = 'off'; renderBoard(); }
@@ -258,14 +261,29 @@ function renderBoard() {
   if (bTab === 'daily' || bTab === 'endless') { renderModeBoard(body, note, bTab); return; }
   if (dbState === 'off') { body.innerHTML = ''; note.textContent = _t("Ortak skor tablosu bu görünümde kullanılamıyor. Rekorların bu cihazda saklanıyor."); return; }
   if (dbState === 'loading') { body.innerHTML = ''; note.textContent = _t("Tablo yükleniyor…"); return; }
-  const rows = sorted(bTab); const agg = bTab[0] === 't' || bTab[0] === 'w'; const [a, b] = bTab === 'tot' ? [0, 30] : bTab[0] === 'w' ? [(+bTab[1]) * 10, (+bTab[1]) * 10 + 10] : [0, 0];
+  const rows = sorted(bTab).filter(vis); const agg = bTab[0] === 't' || bTab[0] === 'w'; const [a, b] = bTab === 'tot' ? [0, 30] : bTab[0] === 'w' ? [(+bTab[1]) * 10, (+bTab[1]) * 10 + 10] : [0, 0];
   if (!rows.length) { body.innerHTML = ''; note.textContent = _t("Burada henüz kimsenin süresi yok. İlk sen ol!"); return; }
   body.innerHTML = `<table><thead><tr><th class="rk">#</th><th>${_t('Oyuncu')}</th><th>${_t('Karakter')}</th>${agg ? _t("<th class=\"r\">Bölüm</th>") : ''}<th class="r">${agg ? _t('Toplam') : _t("Süre")}</th></tr></thead><tbody>` +
     rows.slice(0, 25).map((r, k) => { const ci = charIndex(+r.c || 0); const tm = agg ? fmt(sumB(r, a, b)) : fmt(+r.b[bTab]); const md = agg ? -1 : medalOf(+bTab, +r.b[bTab]);
-      return `<tr class="${r.id === me ? 'me' : ''}"><td class="rk">${k + 1}</td><td>${esc(names[r.id] || (r.id === me ? _t('Sen') : _t('Oyuncu')))}</td><td>${esc(ROSTER[ci].ad)}</td>${agg ? `<td class="r">${cntB(r, a, b)}/${b - a}</td>` : ''}<td class="r">${md >= 0 && md < 3 ? `<span class="dot" style="display:inline-block;background:${MED[md][1]}"></span> ` : ''}${tm} sn</td></tr>`; }).join('') + '</tbody></table>';
+      return `<tr class="${r.id === me ? 'me' : ''}" data-u="${esc(r.id)}"><td class="rk">${k + 1}</td><td>${esc(names[r.id] || (r.id === me ? _t('Sen') : _t('Oyuncu')))}</td><td>${esc(ROSTER[ci].ad)}</td>${agg ? `<td class="r">${cntB(r, a, b)}/${b - a}</td>` : ''}<td class="r">${md >= 0 && md < 3 ? `<span class="dot" style="display:inline-block;background:${MED[md][1]}"></span> ` : ''}${tm} sn</td></tr>`; }).join('') + '</tbody></table>';
   note.textContent = (dbState === 'slow' ? _t("Tablo güncel olmayabilir. ") : '') + (writeOk ? (backend.kind === 'claude' ? _t("Tablo, bu sayfayı paylaştığın herkesle ortak. ") : _t("Tablo tüm oyuncularla ortak. ")) + _t("Toplamda önce bitirilen bölüm sayısına, sonra süreye bakılır.") : _t("Skorun tabloya yazılamadı: sayfanın sahibinden \"Katkıda bulunan\" erişimi iste."));
 }
 $('boardBtn').onclick = () => { show('board'); renderBoard(); };
+
+// ───────── Oyuncu bildirme ve engelleme (tablolarda ve online lobide bir oyuncuya dokun)
+function playerMenu(id) {
+  if (!id || id === me) return;
+  const old = $('pmenu'); if (old) old.remove();
+  const el = document.createElement('div'); el.id = 'pmenu'; el.className = 'pmenu'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+  el.innerHTML = `<div class="pmcard"><h3>${esc(names[id] || _t('Oyuncu'))}</h3><p class="sm">${_t("Uygunsuz bir ad ya da hile görürsen bildir. Engellediğin oyuncuyu tablolarda ve lobide bir daha görmezsin.")}</p>` +
+    `<button class="btn" data-a="rep">${_t("Oyuncuyu bildir")}</button><button class="btn" data-a="blk">${_t("Oyuncuyu engelle")}</button><button class="btn" data-a="x">${_t("Vazgeç")}</button></div>`;
+  el.addEventListener('click', e => { const a = e.target.closest('[data-a]'); if (e.target === el || (a && a.dataset.a === 'x')) { el.remove(); return; } if (!a) return;
+    if (a.dataset.a === 'rep') { if (db && me) db.doc('reports/' + me + '_' + id).set({ u: id, n: String(names[id] || '').slice(0, 16), by: me, at: Date.now() }).catch(() => {}); toast(_t("Bildirildi, teşekkürler. 24 saat içinde inceleyeceğiz.")); }
+    else toast(_t("Oyuncu engellendi."));
+    blocked.add(id); store.set('blocked', [...blocked]); el.remove(); renderBoard(); renderLobby(); });
+  document.body.appendChild(el); el.querySelector('[data-a=rep]').focus();
+}
+for (const box of ['bBody', 'lbList']) $(box).addEventListener('click', e => { const t = e.target.closest('[data-u]'); if (t) playerMenu(t.dataset.u); });
 $('bClose').onclick = () => show('menu');
 
 
@@ -309,13 +327,13 @@ function rankIn(rows) { const k = rows.findIndex(r => r.id === me); return k >= 
 function subscribeModeBoards() { if (!db) return;
   db.collection('daily').limit(500).onSnapshot(s => { dailyBoard = s.docs.map(d => ({ id: d.id, ...(d.data() || {}) })); ensureNames(dailyBoard.map(r => r.id)); if (bTab === 'daily') renderBoard(); }, () => {});
   db.collection('endless').limit(500).onSnapshot(s => { endlessBoard = s.docs.map(d => ({ id: d.id, ...(d.data() || {}) })); ensureNames(endlessBoard.map(r => r.id)); if (bTab === 'endless') renderBoard(); }, () => {}); }
-async function ensureNames(ids) { if (!U) return; const need = ids.filter(id => !(id in names)); if (!need.length) return; try { const ps = await U.profiles(need); for (const id of need) names[id] = (ps && ps[id] && ps[id].name) || ''; } catch {} if (!$('board').hidden) renderBoard(); }
+async function ensureNames(ids) { if (!U) return; const need = ids.filter(id => !(id in names)); if (!need.length) return; try { const ps = await U.profiles(need); for (const id of need) names[id] = cleanName(ps && ps[id] && ps[id].name); } catch {} if (!$('board').hidden) renderBoard(); }
 function renderModeBoard(body, note, kind) {
   if (dbState !== 'ok') { body.innerHTML = ''; note.textContent = _t("Ortak tablo bu görünümde kullanılamıyor."); return; }
-  const rows = kind === 'daily' ? sortedDaily() : sortedEndless();
+  const rows = (kind === 'daily' ? sortedDaily() : sortedEndless()).filter(vis);
   if (!rows.length) { body.innerHTML = ''; note.textContent = kind === 'daily' ? _t("Bugün henüz kimse Günün Parkuru'nu bitirmedi. İlk sen ol!") : _t("Henüz Sonsuz Koşu oynayan yok."); return; }
   body.innerHTML = `<table><thead><tr><th class="rk">#</th><th>Oyuncu</th><th class="r">${kind === 'daily' ? _t("Süre") : _t('Mesafe')}</th></tr></thead><tbody>` + rows.slice(0, 25).map((r, k) =>
-    `<tr class="${r.id === me ? 'me' : ''}"><td class="rk">${k + 1}</td><td>${esc(names[r.id] || (r.id === me ? _t('Sen') : _t('Oyuncu')))}</td><td class="r">${kind === 'daily' ? fmt(+r.t) + _t(" sn") : (+r.m | 0) + ' m'}</td></tr>`).join('') + '</tbody></table>';
+    `<tr class="${r.id === me ? 'me' : ''}" data-u="${esc(r.id)}"><td class="rk">${k + 1}</td><td>${esc(names[r.id] || (r.id === me ? _t('Sen') : _t('Oyuncu')))}</td><td class="r">${kind === 'daily' ? fmt(+r.t) + _t(" sn") : (+r.m | 0) + ' m'}</td></tr>`).join('') + '</tbody></table>';
   note.textContent = kind === 'daily' ? _t("Günün Parkuru her gün gece yarısı değişir; tablo yalnız bugünün sürelerini gösterir.") : _t("Sonsuz Koşu: 3 canla gidilen en uzun mesafe.");
 }
 $('dailyBtn').onclick = () => { G.ac(); startMode('daily'); };
@@ -326,7 +344,7 @@ const RACE = { on: false, rid: null, tr: 0, startPerf: 0, ent: [], done: false, 
 let room = null, myPeer = null, inLobby = false, myHost = null, seenHost = '', lobbyTimer = 0, raceRows = [];
 const COUNTDOWN = 10000; // 2+ oyuncu olunca bekleme süresi (ms)
 const kpOf = p => (p && p.presence && typeof p.presence.kp === 'object' && p.presence.kp) || null;
-const peerName = p => (p.isMe ? _t('Sen') : (p.by && names[p.by]) || _t('Oyuncu'));
+const peerName = p => (p.isMe ? _t('Sen') : (p.by && !blocked.has(p.by) && names[p.by]) || _t('Oyuncu'));
 async function initRoom() {
   try { room = await backend.use('room'); if (!room) throw 0;
     room.onPeers(ch => { for (const p of ch.peers) if (p.sameTab) myPeer = p.peer; resolveNames(); onRoom(); if (cur === 'menu') onlineLine(); }, () => { room = null; renderLobby(); });
@@ -334,7 +352,7 @@ async function initRoom() {
   renderLobby();
 }
 async function resolveNames() { if (!U) return; const ids = [...new Set(room.peers().map(p => p.by).filter(Boolean))].filter(id => !(id in names)); if (!ids.length) return;
-  try { const ps = await U.profiles(ids); for (const id of ids) names[id] = (ps && ps[id] && ps[id].name) || ''; } catch {} renderLobby(); }
+  try { const ps = await U.profiles(ids); for (const id of ids) names[id] = cleanName(ps && ps[id] && ps[id].name); } catch {} renderLobby(); }
 function sendKp(o) { if (!room) return; room.presence({ kp: o }).catch(() => {}); }
 function lobbyPeers() { return room ? room.peers().filter(p => p.kind === 'viewer' && kpOf(p) && kpOf(p).st === 'lobby').sort((a, b) => a.peer < b.peer ? -1 : 1) : []; }
 function pickTrack() { return 30 + Math.floor(Math.random() * (LEVELS.length - 30)); }
@@ -437,10 +455,10 @@ let raceBoard = [];
 function subscribeRaceBoard() { if (!db) return; db.collection('race').limit(500).onSnapshot(s => { raceBoard = s.docs.map(d => ({ id: d.id, ...(d.data() || {}) })); ensureNames(raceBoard.map(r => r.id)); if (bTab === 'on') renderBoard(); renderLobby(); }, () => {}); }
 function renderRaceBoard(body, note) {
   if (dbState !== 'ok') { body.innerHTML = ''; note.textContent = _t("Online sıralama bu görünümde kullanılamıyor."); return; }
-  const rows = raceBoard.filter(r => +r.r > 0).sort((a, b) => (+b.w || 0) - (+a.w || 0) || (+b.r || 0) - (+a.r || 0));
+  const rows = raceBoard.filter(r => +r.r > 0 && vis(r)).sort((a, b) => (+b.w || 0) - (+a.w || 0) || (+b.r || 0) - (+a.r || 0));
   if (!rows.length) { body.innerHTML = ''; note.textContent = _t("Henüz online yarış yapılmadı. Bir arkadaşını çağır, ilk galibiyeti al!"); return; }
   body.innerHTML = _t("<table><thead><tr><th class=\"rk\">#</th><th>Oyuncu</th><th class=\"r\">Galibiyet</th><th class=\"r\">Yarış</th></tr></thead><tbody>") + rows.slice(0, 25).map((r, k) =>
-    `<tr class="${r.id === me ? 'me' : ''}"><td class="rk">${k + 1}</td><td>${esc(names[r.id] || (r.id === me ? _t('Sen') : _t('Oyuncu')))}</td><td class="r">${+r.w || 0}</td><td class="r">${+r.r || 0}</td></tr>`).join('') + '</tbody></table>';
+    `<tr class="${r.id === me ? 'me' : ''}" data-u="${esc(r.id)}"><td class="rk">${k + 1}</td><td>${esc(names[r.id] || (r.id === me ? _t('Sen') : _t('Oyuncu')))}</td><td class="r">${+r.w || 0}</td><td class="r">${+r.r || 0}</td></tr>`).join('') + '</tbody></table>';
   note.textContent = _t("Online yarışlarda ilk bitiren galibiyet alır.");
 }
 function renderLobby() {
@@ -452,9 +470,9 @@ function renderLobby() {
   const left = RACE.rid && RACE.startPerf ? Math.ceil((RACE.startPerf - performance.now()) / 1000) : null;
   $('lbCount').textContent = left != null && left > 0 ? left : waiting.length >= 2 ? '…' : waiting.length + '/2';
   st.textContent = left != null && left > 0 ? _tf("Kilit açıldı! Yarış {0} sn içinde başlıyor: {1} ({2} m)", left, LEVELS[RACE.tr].name, LEVELS[RACE.tr].len) : waiting.length < 2 ? _t("Lobi kilitli. En az bir rakip daha bekleniyor; bir arkadaşını çağır, o da Online yarış'a girsin.") : _t("Yarış hazırlanıyor…");
-  list.innerHTML = waiting.map(p => `<li><span class="dot" style="background:${DOTS[kpOf(p).ch | 0] || '#888'}"></span>${esc(peerName(p))}<span class="sm" style="margin:0 0 0 auto">${esc(ROSTER[charIndex(kpOf(p).ch)].ad)}</span></li>`).join('') +
+  list.innerHTML = waiting.map(p => `<li${p.by && !p.sameTab ? ` data-u="${esc(p.by)}"` : ''}><span class="dot" style="background:${DOTS[kpOf(p).ch | 0] || '#888'}"></span>${esc(peerName(p))}<span class="sm" style="margin:0 0 0 auto">${esc(ROSTER[charIndex(kpOf(p).ch)].ad)}</span></li>`).join('') +
     (racing.length ? _tf("<li class=\"sm\">Şu an yarışta: {0} oyuncu</li>", racing.length) : '');
-  const top = raceBoard.filter(r => +r.w > 0).sort((a, b) => b.w - a.w).slice(0, 3);
+  const top = raceBoard.filter(r => +r.w > 0 && vis(r)).sort((a, b) => b.w - a.w).slice(0, 3);
   $('lbTop').textContent = top.length ? _t("Lider: ") + top.map(r => (names[r.id] || _t('Oyuncu')) + ' (' + r.w + ')').join(' · ') : '';
 }
 $('onlineBtn').onclick = () => { G.ac(); enterLobby(); };
@@ -490,7 +508,7 @@ $('sLang').onclick = e => { const b = e.target.closest('button'); if (b && b.dat
 $('sSnd').onclick = () => { soundOn = !soundOn; store.set('snd', soundOn); G.setSound(soundOn); renderSettings(); };
 $('sHap').onclick = () => { hapOn = !hapOn; store.set('hap', hapOn); renderSettings(); if (hapOn) platform.haptic('light'); };
 $('sGhost').onclick = () => { ghostOn = !ghostOn; store.set('ghost', ghostOn); renderSettings(); };
-$('sName').onchange = e => { const v = e.target.value.trim().slice(0, 16); store.set('name', v); if (U && U.setName) { names[me] = v; U.setName(v).catch(() => {}); } toast(v ? _t("Adın kaydedildi") : _t("Ad temizlendi")); };
+$('sName').onchange = e => { const v = e.target.value.trim().slice(0, 16); if (v && !cleanName(v)) { e.target.value = store.get('name', ''); toast(_t("Bu ad kullanılamaz. Başka bir ad seç.")); return; } store.set('name', v); if (U && U.setName) { names[me] = v; U.setName(v).catch(() => {}); } toast(v ? _t("Adın kaydedildi") : _t("Ad temizlendi")); };
 $('sNoAds').onclick = () => openShop();
 $('sRestore').onclick = () => restorePurchases();
 $('sAdPrefs').onclick = () => platform.privacyOptions();

@@ -35,6 +35,15 @@ service cloud.firestore {
         && request.resource.data.w <= request.resource.data.r
         && request.resource.data.r <= (resource == null ? 1 : resource.data.r + 1);
     }
+    // Oyuncu bildirimleri: herkes yazabilir, yalnız konsoldan okunur.
+    match /reports/{rid} {
+      allow create: if signedIn() && small()
+        && request.resource.data.by == request.auth.uid
+        && rid == request.auth.uid + '_' + request.resource.data.u
+        && request.resource.data.u is string && request.resource.data.u.size() <= 128
+        && request.resource.data.n is string && request.resource.data.n.size() <= 16
+        && request.resource.data.at is int;
+    }
     match /profiles/{uid} {
       allow read: if true;
       allow delete: if own(uid);
