@@ -389,4 +389,11 @@ export default {
   '{0} seçildi': '{0} selected',
   '{0} karakterine bak': 'View {0}',
   'Kontroller': 'Controls',
+  'Bu ad kullanılamaz. Başka bir ad seç.': 'That name isn\'t allowed. Please choose another.',
+  'Uygunsuz bir ad ya da hile görürsen bildir. Engellediğin oyuncuyu tablolarda ve lobide bir daha görmezsin.': 'Report offensive names or cheating. Players you block won\'t appear on leaderboards or in the lobby again.',
+  'Oyuncuyu bildir': 'Report player',
+  'Oyuncuyu engelle': 'Block player',
+  'Vazgeç': 'Cancel',
+  'Bildirildi, teşekkürler. 24 saat içinde inceleyeceğiz.': 'Reported, thank you. We\'ll review it within 24 hours.',
+  'Oyuncu engellendi.': 'Player blocked.',
 };

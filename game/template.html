@@ -47,6 +47,8 @@ button{font:inherit;cursor:pointer;color:inherit}h1,h2,h3,p{margin:0}
 #hudBtn{pointer-events:auto;border:0;background:var(--glass);color:#fff;border-radius:var(--r-pill);min-width:var(--hit);min-height:var(--hit);font-weight:800;font-size:var(--t-md)}
 #toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);background:rgba(8,12,20,.86);color:#fff;padding:8px 18px;border-radius:var(--r-md);font-weight:700;font-size:var(--t-lg);text-align:center;max-width:min(90vw,520px);opacity:0;transition:opacity .3s;pointer-events:none;z-index:40}
 #toast.on{opacity:1}
+.pmenu{position:fixed;inset:0;z-index:35;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:var(--sp-4)}.pmcard{display:flex;flex-direction:column;gap:var(--sp-3);width:min(360px,100%);padding:var(--sp-5);background:var(--s1);border:1px solid var(--line);border-radius:var(--r-xl);box-shadow:0 12px 40px rgba(0,0,0,.4)}.pmcard h3{margin:0;overflow-wrap:anywhere}.pmcard .sm{margin:0}
+#bBody tr[data-u]:not(.me),#lbList li[data-u]{cursor:pointer}
 #tip{position:fixed;left:50%;bottom:max(18px,var(--sab));transform:translateX(-50%);background:rgba(255,255,255,.92);color:#121820;padding:6px 16px;border-radius:var(--r-md);font-weight:600;font-size:15px;max-width:min(92vw,560px);text-align:center;z-index:4;pointer-events:none;transition:opacity .5s}
 @media(pointer:coarse){#tip{bottom:auto;top:calc(max(10px,var(--sat)) + 96px)}}
 #touch{position:fixed;inset:0;z-index:3;pointer-events:none}
