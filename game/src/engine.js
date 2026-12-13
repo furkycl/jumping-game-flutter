@@ -8,8 +8,9 @@ import { Animator } from './anim.js';
 import { tex, pbr, texBox, texCyl } from './textures.js';
 import { makeLevels } from './levels.js';
 import { makeTracks } from './tracks.js';
+import { makePremium } from './premium.js';
 
-export const LEVELS = [...makeLevels(), ...makeTracks()];
+export const LEVELS = [...makeLevels(), ...makeTracks(), ...makePremium()];
 
 const GRAV = 28, FALL = 1.12, JUMP = 10, SPEED = 6.5, PADV = 17.5, PR = 0.3, PH = 1.6, DT = 1 / 120;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -113,7 +114,8 @@ export function createGame({ canvas, quality = 1, coarse = false, onEvent = () =
     for (const s of L.ents) addEnt(s);
     finishBuild(zMin);
   }
-  const NEON = () => MC('neon', () => { const m = new THREE.LineBasicMaterial({ toneMapped: false }); m.color.setRGB(0.6, 2.4, 3.2); return m; });
+  const NEON = gold => gold ? MC('neong', () => { const m = new THREE.LineBasicMaterial({ toneMapped: false }); m.color.setRGB(3.0, 2.1, 0.55); return m; })
+    : MC('neon', () => { const m = new THREE.LineBasicMaterial({ toneMapped: false }); m.color.setRGB(0.6, 2.4, 3.2); return m; });
   function appendEnts(list) { for (const s of list) addEnt(s); }
   function addEnt(s) {
     {
@@ -219,7 +221,7 @@ export function createGame({ canvas, quality = 1, coarse = false, onEvent = () =
       }
       if (m) { if (!['sweep', 'pend', 'spike', 'laser', 'portal', 'lamp', 'crystal', 'btn', 'hint', 'cbtn', 'key', 'cp', 'goal', 'sign', 'wind'].includes(s.t)) m.position.set(s.x, s.y, s.z); world.add(m); }
       e.m = m; if (s.h && (e.solid || ['blink', 'kbr', 'sbr', 'mem', 'shadow', 'sw'].includes(s.t))) minTop = Math.min(minTop, s.y + s.h / 2);
-      if (m && WORLDS[L.w].neon && (s.t === 'box' || s.t === 'move' || s.t === 'crumble') && !s.start) { const ed = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(s.w + 0.02, s.h + 0.02, s.d + 0.02)), s.t === 'crumble' ? MC('neonc', () => { const m2 = NEON().clone(); m2.color.setRGB(3.2, 1.2, 0.4); return m2; }) : NEON()); m.add(ed); }
+      if (m && WORLDS[L.w].neon && (s.t === 'box' || s.t === 'move' || s.t === 'crumble') && !s.start) { const ed = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(s.w + 0.02, s.h + 0.02, s.d + 0.02)), s.t === 'crumble' ? MC('neonc', () => { const m2 = NEON().clone(); m2.color.setRGB(3.2, 1.2, 0.4); return m2; }) : NEON(WORLDS[L.w].neon === 'gold')); m.add(ed); }
       ents.push(e);
     }
   }

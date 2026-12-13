@@ -35,6 +35,21 @@ service cloud.firestore {
         && request.resource.data.w <= request.resource.data.r
         && request.resource.data.r <= (resource == null ? 1 : resource.data.r + 1);
     }
+    // Bölüm dünya rekorları ve rekor hayaleti: herkes okur; yalnız mevcut rekordan hızlı süre yazılabilir.
+    match /wr/{lv} {
+      function okWr() {
+        return signedIn() && request.resource.data.keys().hasOnly(['t', 'by', 'c', 'f', 'n', 'at'])
+          && request.resource.data.by == request.auth.uid
+          && request.resource.data.t is number && request.resource.data.t > 1
+          && request.resource.data.c is int
+          && request.resource.data.f is string && request.resource.data.f.size() < 300000
+          && request.resource.data.n is string && request.resource.data.n.size() <= 16;
+      }
+      allow read: if true;
+      allow create: if okWr();
+      allow update: if okWr() && request.resource.data.t < resource.data.t;
+      allow delete: if signedIn() && resource.data.by == request.auth.uid;
+    }
     // Oyuncu bildirimleri: herkes yazabilir, yalnız konsoldan okunur.
     match /reports/{rid} {
       allow create: if signedIn() && small()

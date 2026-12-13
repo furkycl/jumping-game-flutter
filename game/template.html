@@ -47,6 +47,11 @@ button{font:inherit;cursor:pointer;color:inherit}h1,h2,h3,p{margin:0}
 #hudBtn{pointer-events:auto;border:0;background:var(--glass);color:#fff;border-radius:var(--r-pill);min-width:var(--hit);min-height:var(--hit);font-weight:800;font-size:var(--t-md)}
 #toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);background:rgba(8,12,20,.86);color:#fff;padding:8px 18px;border-radius:var(--r-md);font-weight:700;font-size:var(--t-lg);text-align:center;max-width:min(90vw,520px);opacity:0;transition:opacity .3s;pointer-events:none;z-index:40}
 #toast.on{opacity:1}
+.ic.crn{color:var(--gold);width:1em;height:1em;vertical-align:-0.12em;margin-left:4px}
+.opt.prw{border-color:color-mix(in srgb,var(--gold) 55%,transparent)}.opt.prw .crn{margin:0 4px 0 0}
+#lvls button.pl{position:relative;border-color:color-mix(in srgb,var(--gold) 45%,transparent)}#lvls button.pl .pcr{position:absolute;top:6px;right:6px;color:var(--gold);line-height:0}#lvls button.pl .pcr .ic{width:13px;height:13px}
+.pwn,.rprem{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);margin-top:var(--sp-3);padding:var(--sp-3) var(--sp-4);border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);border-radius:var(--r-lg,14px);background:color-mix(in srgb,var(--gold) 8%,transparent)}.pwn .sm,.rprem .sm{margin:0;flex:1 1 200px}
+#pSkipP .ic,#rPrem .ic,#premWorldBtn .ic{margin-right:6px}
 .pmenu{position:fixed;inset:0;z-index:35;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:var(--sp-4)}.pmcard{display:flex;flex-direction:column;gap:var(--sp-3);width:min(360px,100%);padding:var(--sp-5);background:var(--s1);border:1px solid var(--line);border-radius:var(--r-xl);box-shadow:0 12px 40px rgba(0,0,0,.4)}.pmcard h3{margin:0;overflow-wrap:anywhere}.pmcard .sm{margin:0}
 #bBody tr[data-u]:not(.me),#lbList li[data-u]{cursor:pointer}
 #tip{position:fixed;left:50%;bottom:max(18px,var(--sab));transform:translateX(-50%);background:rgba(255,255,255,.92);color:#121820;padding:6px 16px;border-radius:var(--r-md);font-weight:600;font-size:15px;max-width:min(92vw,560px);text-align:center;z-index:4;pointer-events:none;transition:opacity .5s}
@@ -302,7 +307,8 @@ html.ads{--ad-h:64px}html.ads #levels{padding-bottom:calc(max(var(--sp-4),var(--
  <div class="topbar"><button class="ib" id="lvBack" aria-label="Geri"><svg class="ic"><use href="#i-back"/></svg></button><h2>Bölümler</h2></div>
  <div class="worlds" id="worlds" role="group" aria-label="Dünya"></div>
  <div class="lv" id="lvls"></div>
- <div class="row"><button class="btn pri play" id="lvPlay"><span class="pico"><svg class="ic fill"><use href="#i-play"/></svg></span><span class="pt"><b>Oyna</b><span id="lvPlayL"></span></span></button></div>
+ <div class="row"><button class="btn pri play" id="lvPlay"><span class="pico"><svg class="ic fill"><use href="#i-play"/></svg></span><span class="pt"><b id="lvPlayT">Oyna</b><span id="lvPlayL"></span></span></button></div>
+ <div class="pwn" id="premWorldNote" hidden><p class="sm">Altın Tapınak'ın 8 bölümü Premium üyelere açık. Bölümlere dokunup önizleyebilirsin.</p><button class="btn gold" id="premWorldBtn"><svg class="ic fill"><use href="#i-crown"/></svg>Premium'a geç</button></div>
 </div></div>
 
 <div class="ov" id="settings" hidden><div class="card w-md">
@@ -322,13 +328,16 @@ html.ads{--ad-h:64px}html.ads #levels{padding-bottom:calc(max(var(--sp-4),var(--
 </div></div>
 
 <div class="ov" id="prem" hidden><div class="card w-sm premc">
- <div class="phero"><svg class="ic fill"><use href="#i-crown"/></svg><h2>Premium</h2><p class="sub">Özel karakterler ve ışıltılarla öne çık.</p></div>
+ <div class="phero"><svg class="ic fill"><use href="#i-crown"/></svg><h2 id="premH">Premium</h2><p class="sub" id="premSub">Altın Tapınak, rekor hayaleti ve özel karakterler.</p></div>
  <div class="pgal" id="premGal"></div>
  <ul class="ben">
-  <li>6 özel karakter: Yıldız, Peri, Kaykaycı, Astronot, Samuray ve Siber Ninja</li>
-  <li>6 ışıltı efekti; online yarışta herkes görür</li>
+  <li>Altın Tapınak: yalnız Premium'a açık 8 yeni bölüm</li>
+  <li>Rekor hayaleti: her bölümde dünya rekorunu koşan oyuncuyla yarış</li>
+  <li>Her gün 1 bölüm atlama hakkı, reklam izlemeden</li>
+  <li>Skor tablolarında adının yanında altın taç</li>
+  <li>6 özel karakter ve 6 ışıltı efekti; online yarışta herkes görür</li>
   <li>Hiç reklam yok (ödüllü reklamlar istersen açık kalır)</li>
-  <li>Yeni Premium karakterler geldikçe otomatik açılır</li>
+  <li>Yeni Premium bölümler ve karakterler geldikçe otomatik açılır</li>
  </ul>
  <p class="sm" id="premNote" hidden></p>
  <div class="premcta" id="premCta"><p class="pprice" id="premPrice"></p><button class="btn gold big" id="premBuy">Premium'a geç</button><button class="btn gold big" id="premTry" hidden>Önizlemede dene</button></div>
@@ -368,14 +377,15 @@ html.ads{--ad-h:64px}html.ads #levels{padding-bottom:calc(max(var(--sp-4),var(--
  <div class="row"><span class="medal" id="rMedal"></span><span id="rPb" class="newpb"></span></div>
  <div class="stats"><div><span>Düşüş</span><b id="rDeaths">0</b></div><div><span>Rekorun</span><b id="rBest">–</b></div><div><span>Sıralaman</span><b id="rRank">–</b></div></div>
  <div class="goals" id="rGoals"></div>
+ <div class="rprem" id="rPremRow" hidden><p class="sm">Altın Tapınak: Premium'a özel 8 yeni bölüm ve dünya rekoruyla yarışan rekor hayaleti.</p><button class="btn gold" id="rPrem"><svg class="ic fill"><use href="#i-crown"/></svg>Premium'a bak</button></div>
  <div class="row" id="rReviveRow" hidden><button class="btn gold" id="rRevive">Reklam izle, bir can daha al</button></div>
  <div class="row"><button class="btn pri" id="rNext">Sonraki bölüm</button><button class="btn" id="rAgain">Tekrar dene</button><button class="btn" id="rCopy">Paylaş</button><button class="btn ghost" id="rMenu">Menü</button></div>
 </div></div>
 
 <div class="ov" id="pause" hidden><div class="card w-sm">
  <h2>Duraklatıldı</h2><p class="sub" id="pInfo"></p>
- <div class="row"><button class="btn pri" id="pResume">Devam</button><button class="btn" id="pRestart">Baştan</button><button class="btn" id="pGhost">Hayalet: açık</button><button class="btn" id="pSet">Ayarlar</button><button class="btn ghost" id="pMenu">Menü</button></div>
- <div class="row" id="pSkipRow" hidden><button class="btn" id="pSkip">Reklam izle, bölümü atla</button></div>
+ <div class="row"><button class="btn pri" id="pResume">Devam</button><button class="btn" id="pRestart">Baştan</button><button class="btn" id="pGhost">Hayalet: açık</button><button class="btn" id="pWr"><svg class="ic fill crn"><use href="#i-crown"/></svg><span id="pWrT">Rekor hayaleti</span></button><button class="btn" id="pSet">Ayarlar</button><button class="btn ghost" id="pMenu">Menü</button></div>
+ <div class="row" id="pSkipRow" hidden><button class="btn gold" id="pSkipP"><svg class="ic fill"><use href="#i-crown"/></svg><span id="pSkipPT">Premium ile bölümü atla</span></button><button class="btn" id="pSkip">Reklam izle, bölümü atla</button></div>
 </div></div>
 
 <div class="ov" id="board" hidden><div class="card">

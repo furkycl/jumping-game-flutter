@@ -5,7 +5,7 @@ import { _t, _tf } from './i18n.js';
 const B = (x, top, z, w, d, o = {}) => { const h = o.h ?? 0.6; return { t: 'box', x, y: top - h / 2, z, w, h, d, ...o }; };
 const T = (t, x, top, z, w, d, o = {}) => B(x, top, z, w, d, { ...o, t });
 
-const SEG = {
+export const SEG = {
   steps(z, y) { const e = [], r = []; let zc = z;
     for (let i = 0; i < 3; i++) { const x = i % 2 ? -1.5 : 1.5; const top = y + 0.7 * (i + 1); zc = zc - 1.8 - 1.25; e.push(B(x, top, zc, 2.5, 2.5)); r.push([x, top, zc]); zc -= 1.25; }
     const ty = y + 2.1, lz = zc - 2 - 1.5; e.push(B(0, ty, lz, 3, 3)); r.push([0, ty, lz]); return { e, r, z: lz - 1.5, y: ty }; },
@@ -79,6 +79,14 @@ Object.assign(SEG, {
     return { e, r: [[4, y, zS], [4, y, zS - 4], [4, y, zS - 9.5], [4, y, mz], [0, y, lz]], z: lz - 1.5, y }; },
 });
 
+// ── Altın Tapınak parçaları (Premium dünyası)
+Object.assign(SEG, {
+  // yukarı kıvrılan çöken taşlar
+  crumbleUp(z, y) { const e = [], r = []; let zc = z - 1.5 - 1;
+    [1, -1, 1, -1].forEach((x, k) => { const top = y + 0.7 * (k + 1); e.push(T('crumble', x, top, zc, 2, 2)); r.push([x, top, zc]); zc -= 3; });
+    const ty = y + 2.8, lz = zc + 1 - 2 - 1.5; e.push(B(0, ty, lz, 3, 3)); r.push([0, ty, lz]); return { e, r, z: lz - 1.5, y: ty }; },
+});
+
 const BOT_T = [21.5, 34.3, 36.4, 32.1, 40.2, 76.3, 41.1, 38.9, 33.4, 31.9, 106.8]; // botun bitirme süreleri (madalya ayarı)
 const TRACKS = [
   { name: _t("Hızlı Tur"), w: 0, tip: _t("Kısa ve hızlı bir tur. Online yarışların ısınma parkuru."), segs: ['steps', 'moving', 'pad', 'boost', 'discs', 'crumbles'] },
@@ -98,7 +106,7 @@ const TRACKS = [
     segs: ['steps', 'serpent', 'tramp', 'wheel', 'crumbles', 'spiral', 'pend', 'fork', 'sw', 'blink', 'lasers', 'serpent', 'discs', 'updraft', 'wheel', 'spikes', 'tramp', 'inv', 'boost', 'spiral', 'conv', 'wheel'] },
 ];
 
-function assemble(segs, startW) {
+export function assemble(segs, startW) {
   const ents = [B(0, 0, 0, 4, 4, { start: 1 })], route = []; let z = -2, y = 0, n = 0;
   segs.forEach((name, i) => {
     const s = SEG[name](z, y); ents.push(...s.e); route.push(...s.r); z = s.z; y = s.y; n++;

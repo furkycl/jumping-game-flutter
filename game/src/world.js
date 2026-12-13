@@ -20,6 +20,9 @@ export const WORLDS = [
     top: 'rock', side: 'bricks', ground: [[0.08, 0.1, 0.12], [0.12, 0.14, 0.16], [0.16, 0.17, 0.2], [0.5, 0.55, 0.65]], trees: 'pine', terrainY: -46, stars: 1, night: 1, neon: 1, moon: { elev: 32, azim: 150 } },
   { name: _t("Okyanus Adaları"), sky: { elev: 26, azim: 160, turb: 2.2, ray: 1.3, mie: 0.003, g: 0.8 }, sun: 0xfff1dc, sunI: 3.0, hemi: [0xd2ecff, 0x2b6070, 0.7], fog: 0xa9cde2, exp: 0.5,
     top: 'sand', side: 'rock', ground: [[0.76, 0.68, 0.5], [0.3, 0.48, 0.2], [0.42, 0.4, 0.36], [0.9, 0.9, 0.9]], trees: 'pine', terrainY: -20, sea: -7 },
+  // Premium: gün batımında altın tapınak
+  { name: _t("Altın Tapınak"), sky: { elev: 7, azim: 250, turb: 4.5, ray: 1.9, mie: 0.006, g: 0.86 }, sun: 0xffc27a, sunI: 3.3, hemi: [0xffe3b8, 0x6b4a22, 0.62], fog: 0xe5b47a, exp: 0.54,
+    top: 'marble', side: 'sandstone', ground: [[0.7, 0.52, 0.26], [0.78, 0.6, 0.32], [0.55, 0.38, 0.2], [0.92, 0.8, 0.55]], trees: 'rock', terrainY: -24, sea: -7, neon: 'gold' },
 ];
 
 export class Env {
