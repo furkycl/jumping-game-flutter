@@ -10,7 +10,7 @@ import { backend } from './backend.js';
 import { ROSTER, CHAR_COUNT, charIndex, isPremiumChar } from './roster.js';
 import { FX, fxIndex } from './fx.js';
 import { portraits } from './portrait.js';
-import { cleanName } from './moderation.js';
+import { cleanName, nameKey } from './moderation.js';
 translateDom();
 
 const $ = id => document.getElementById(id);
@@ -280,7 +280,7 @@ function submit() { if (!db || !me || !writeOk) return; const d = myDoc(); write
 async function initDb() {
   try {
     [db, U] = await Promise.all([backend.use('db'), backend.use('user')]); if (!db || !U) throw 0; me = await U.id(); if (!me) throw 0;
-    if (U.setName && store.get('name', '')) U.setName(store.get('name', '')).catch(() => {});
+    if (U.setName && store.get('name', '')) { U.setName(store.get('name', '')).catch(() => {}); if (!store.get('nameKey', '')) claimName(store.get('name', '')); }
     const to = setTimeout(() => { if (dbState === 'loading') { dbState = 'slow'; renderBoard(); } }, 10000);
     db.collection('scores2').limit(500).onSnapshot(async snap => {
       clearTimeout(to); dbState = 'ok';
@@ -560,7 +560,22 @@ $('sLang').onclick = e => { const b = e.target.closest('button'); if (b && b.dat
 $('sSnd').onclick = () => { soundOn = !soundOn; store.set('snd', soundOn); G.setSound(soundOn); renderSettings(); };
 $('sHap').onclick = () => { hapOn = !hapOn; store.set('hap', hapOn); renderSettings(); if (hapOn) platform.haptic('light'); };
 $('sGhost').onclick = () => { ghostOn = !ghostOn; store.set('ghost', ghostOn); renderSettings(); };
-$('sName').onchange = e => { const v = e.target.value.trim().slice(0, 16); if (v && !cleanName(v)) { e.target.value = store.get('name', ''); toast(_t("Bu ad kullanılamaz. Başka bir ad seç.")); return; } store.set('name', v); if (U && U.setName) { names[me] = v; U.setName(v).catch(() => {}); } toast(v ? _t("Adın kaydedildi") : _t("Ad temizlendi")); };
+// Oyuncu adları benzersiz: bir ad alınınca (büyük/küçük harf, boşluk ve Türkçe harf farkı gözetmeden) başkası aynısını alamaz.
+async function claimName(v) {
+  if (backend.kind !== 'firebase' || !db || !me) return 'ok';
+  const old = store.get('nameKey', ''), k = v ? nameKey(v) : '';
+  if (v && k.length < 2) return 'short';
+  if (k && k !== old) {
+    try { const d = await db.doc('names/' + k).get(); if (d.exists && d.data().by !== me) return 'taken'; if (!d.exists) await db.doc('names/' + k).set({ by: me, at: Date.now() }); }
+    catch { return 'err'; }
+  }
+  if (old && old !== k) db.doc('names/' + old).delete().catch(() => {});
+  store.set('nameKey', k); return 'ok';
+}
+$('sName').onchange = async e => { const v = e.target.value.trim().slice(0, 16); if (v && !cleanName(v)) { e.target.value = store.get('name', ''); toast(_t("Bu ad kullanılamaz. Başka bir ad seç.")); return; }
+  const r = await claimName(v);
+  if (r !== 'ok') { e.target.value = store.get('name', ''); toast(r === 'taken' ? _t("Bu ad başka bir oyuncuda. Başka bir ad seç.") : r === 'short' ? _t("Ad en az 2 harf ya da rakam içermeli.") : _t("Bağlantı yok, ad şu an kaydedilemedi.")); return; }
+  store.set('name', v); if (U && U.setName) { names[me] = v; U.setName(v).catch(() => {}); } toast(v ? _t("Adın kaydedildi") : _t("Ad temizlendi")); };
 $('sNoAds').onclick = () => openShop();
 $('sRestore').onclick = () => restorePurchases();
 $('sAdPrefs').onclick = () => platform.privacyOptions();
@@ -569,6 +584,7 @@ $('sTerms').onclick = () => openLegal('terms');
 $('sDelete').onclick = () => ask(_t("Verilerini sil"), _t("Rekorların, hayalet koşuların, ayarların ve skor tablosundaki kayıtların silinecek. Bu işlem geri alınamaz."), _t('Sil'), async () => {
   if (backend.kind === 'firebase' && db && me) { await Promise.all(['scores2', 'daily', 'endless', 'race', 'profiles'].map(c => db.doc(c + '/' + me).delete().catch(() => {})));
     // sahibi olduğun bölüm rekorları (rekor hayaleti) da silinir
+    if (store.get('nameKey', '')) { await db.doc('names/' + store.get('nameKey', '')).delete().catch(() => {}); store.set('nameKey', ''); }
     await Promise.all(LEVELS.map(async (_, i) => { try { const d = await db.doc('wr/' + i).get(); if (d.exists && d.data().by === me) { await db.doc('wr/' + i).delete(); delete wrCache[i]; } } catch {} })); }
   try { for (const k of Object.keys(localStorage)) if (k.startsWith('kp2_')) localStorage.removeItem(k); } catch {}
   await platform.deleteData(); location.reload();

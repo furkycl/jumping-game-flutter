@@ -30,4 +30,6 @@ export function isBadName(name) {
 }
 
 // Gösterilecek ad: uygunsuzsa boş döner (arayüz "Oyuncu" yazar).
+// Ad anahtarı: büyük/küçük harf, boşluk, Türkçe harfler ve benzer görünen rakamlar (0→o, 1→i) fark etmez; "Furkan", "FURKAN" ve "Furk4n" aynı ad sayılır.
+export const nameKey = name => norm(name).replace(/[^a-z0-9]+/g, '').slice(0, 32);
 export const cleanName = name => { const v = String(name || '').trim().slice(0, 16); return v && !isBadName(v) ? v : ''; };
