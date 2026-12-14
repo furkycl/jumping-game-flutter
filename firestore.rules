@@ -50,6 +50,13 @@ service cloud.firestore {
       allow update: if okWr() && request.resource.data.t < resource.data.t;
       allow delete: if signedIn() && resource.data.by == request.auth.uid;
     }
+    // Benzersiz oyuncu adları: anahtar küçük harfe indirgenmiş ad; ilk alan sahibi olur, başkası değiştiremez.
+    match /names/{k} {
+      allow read: if true;
+      allow create: if signedIn() && k.size() >= 2 && k.size() <= 32 && k.matches('[a-z0-9]+')
+        && request.resource.data.keys().hasOnly(['by', 'at']) && request.resource.data.by == request.auth.uid;
+      allow delete: if signedIn() && resource.data.by == request.auth.uid;
+    }
     // Oyuncu bildirimleri: herkes yazabilir, yalnız konsoldan okunur.
     match /reports/{rid} {
       allow create: if signedIn() && small()
