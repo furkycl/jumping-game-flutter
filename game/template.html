@@ -47,6 +47,7 @@ button{font:inherit;cursor:pointer;color:inherit}h1,h2,h3,p{margin:0}
 #hudBtn{pointer-events:auto;border:0;background:var(--glass);color:#fff;border-radius:var(--r-pill);min-width:var(--hit);min-height:var(--hit);font-weight:800;font-size:var(--t-md)}
 #toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);background:rgba(8,12,20,.86);color:#fff;padding:8px 18px;border-radius:var(--r-md);font-weight:700;font-size:var(--t-lg);text-align:center;max-width:min(90vw,520px);opacity:0;transition:opacity .3s;pointer-events:none;z-index:40}
 #toast.on{opacity:1}
+.codebox{display:flex;align-items:center;gap:var(--sp-3);margin:var(--sp-2) 0}.codebox b{font-family:ui-monospace,Menlo,monospace;font-size:1.15em;letter-spacing:.06em}.codein{flex:1 1 140px;min-width:0;min-height:var(--hit);border-radius:var(--r-md);border:1px solid var(--line2);background:var(--s2);color:var(--ink);padding:0 var(--sp-3);font-size:inherit;font-family:ui-monospace,Menlo,monospace;text-transform:uppercase}
 .ic.crn{color:var(--gold);width:1em;height:1em;vertical-align:-0.12em;margin-left:4px}
 .opt.prw{border-color:color-mix(in srgb,var(--gold) 55%,transparent)}.opt.prw .crn{margin:0 4px 0 0}
 #lvls button.pl{position:relative;border-color:color-mix(in srgb,var(--gold) 45%,transparent)}#lvls button.pl .pcr{position:absolute;top:6px;right:6px;color:var(--gold);line-height:0}#lvls button.pl .pcr .ic{width:13px;height:13px}
@@ -314,6 +315,11 @@ html.ads{--ad-h:64px}html.ads #levels{padding-bottom:calc(max(var(--sp-4),var(--
 <div class="ov" id="settings" hidden><div class="card w-md">
  <div class="topbar"><h2>Ayarlar</h2><button class="ib" id="setBack" aria-label="Kapat"><svg class="ic"><use href="#i-close"/></svg></button></div>
  <label class="srow"><span>Oyuncu adı</span><input id="sName" maxlength="16" autocomplete="nickname" placeholder="Oyuncu"></label>
+ <div class="lbl">Oyuncu kodu</div>
+ <p class="sm">Oyunu silip yeniden kurarsan ya da telefon değiştirirsen adını ve rekorlarını bu kodla geri alırsın. Kodu kimseyle paylaşma.</p>
+ <div class="row tight"><button class="btn" id="sCode">Kodumu göster</button></div>
+ <div id="sCodeBox" class="codebox" hidden><b id="sCodeV"></b><button class="btn" id="sCodeCopy">Kopyala</button></div>
+ <div class="row tight"><input id="sRecoverIn" class="codein" maxlength="16" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Oyuncu kodu"><button class="btn" id="sRecover">Kodla geri al</button></div>
  <div class="srow"><span>Ses</span><button class="tog" id="sSnd" role="switch" aria-label="Ses"></button></div>
  <div class="srow"><span>Titreşim</span><button class="tog" id="sHap" role="switch" aria-label="Titreşim"></button></div>
  <div class="srow"><span>Hayalet koşu</span><button class="tog" id="sGhost" role="switch" aria-label="Hayalet koşu"></button></div>
