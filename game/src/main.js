@@ -11,6 +11,7 @@ import { ROSTER, CHAR_COUNT, charIndex, isPremiumChar } from './roster.js';
 import { FX, fxIndex } from './fx.js';
 import { portraits } from './portrait.js';
 import { cleanName, nameKey } from './moderation.js';
+import { sha256hex } from './sha256.js';
 translateDom();
 
 const $ = id => document.getElementById(id);
@@ -115,8 +116,8 @@ function renderMenu() {
   $('lvls').innerHTML = lv.join('');
   $('qual').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.q === quality));
   $('sLang').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === LANG));
-  const done = LEVELS.filter((_, i) => i < 30 && best[i] != null).length;
-  $('totalLine').textContent = done === 30 ? _t("Toplam: ") + fmt(LEVELS.slice(0, 30).reduce((a, _, i) => a + best[i], 0)) + _t(" sn") : done + _t("/30 bölüm tamamlandı");
+  const done = LEVELS.filter((_, i) => best[i] != null).length, all = LEVELS.length;
+  $('totalLine').textContent = done === all ? _t("Toplam: ") + fmt(LEVELS.reduce((a, _, i) => a + best[i], 0)) + _t(" sn") : _tf("{0}/{1} bölüm tamamlandı", done, all);
   const started = Object.keys(best).length > 0;
   $('playT').textContent = premLocked(selLevel) ? _t("Premium ile aç") : started ? _t("Devam et") : _t("Oyna"); $('playL').textContent = $('lvPlayL').textContent = _tf("Bölüm {0}: {1}", selLevel + 1, LEVELS[selLevel].name);
   $('lvPlayT').textContent = premLocked(selLevel) ? _t("Premium ile aç") : _t("Oyna");
@@ -273,18 +274,22 @@ if (coarse) {
 let blocked = new Set(store.get('blocked', []));
 const vis = r => !blocked.has(r.id);
 let db = null, U = null, me = null, scores = [], names = {}, bTab = 'tot', dbState = 'loading', writeQ = Promise.resolve(), writeOk = true;
-function myDoc() { const n = LEVELS.filter((_, i) => i < 30 && best[i] != null).length; const b = {}; for (const k in best) b[k] = best[k];
-  return { c: charIdx, p: isPremium() ? 1 : 0, b, n, tot: n === 30 ? +LEVELS.slice(0, 30).reduce((a, _, i) => a + best[i], 0).toFixed(3) : null, at: Date.now() }; }
+// Skor kaydı: tüm bölümler (ana dünyalar, uzun parkurlar, Altın Tapınak). n = bitirilen bölüm sayısı, tot = bitirilenlerin toplam süresi.
+function myDoc() { const b = {}; for (const k in best) if (LEVELS[k] && +best[k] > 0) b[k] = best[k]; const ks = Object.keys(b), n = ks.length;
+  const d = { c: charIdx, p: isPremium() ? 1 : 0, b, n, tot: +ks.reduce((a, k) => a + b[k], 0).toFixed(3), h: myHash(), at: Date.now() };
+  const mv = store.get('movedFrom', ''); if (mv) d.mv = mv; return d; }
 let premIds = new Set(); const crown = r => (r.p || premIds.has(r.id)) ? ic('crown', 'fill crn') : '';
 function submit() { if (!db || !me || !writeOk) return; const d = myDoc(); writeQ = writeQ.then(() => db.doc('scores2/' + me).set(d)).catch(err => { if (err && err.code === 'invalid_argument') { writeOk = false; renderBoard(); } }); }
 async function initDb() {
   try {
     [db, U] = await Promise.all([backend.use('db'), backend.use('user')]); if (!db || !U) throw 0; me = await U.id(); if (!me) throw 0;
     if (U.setName && store.get('name', '')) { U.setName(store.get('name', '')).catch(() => {}); if (!store.get('nameKey', '')) claimName(store.get('name', '')); }
+    ensureRc();
     const to = setTimeout(() => { if (dbState === 'loading') { dbState = 'slow'; renderBoard(); } }, 10000);
     db.collection('scores2').limit(500).onSnapshot(async snap => {
       clearTimeout(to); dbState = 'ok';
       scores = snap.docs.map(d => ({ id: d.id, ...(d.data() || {}) })).filter(r => r && typeof r.b === 'object' && r.b); premIds = new Set(scores.filter(r => r.p).map(r => r.id));
+      movedIds = new Set(scores.map(r => typeof r.mv === 'string' ? r.mv : '').filter(id => id && id !== me));
       const mine = scores.find(r => r.id === me); let changed = !mine;
       if (mine) for (const k in mine.b) { const v = +mine.b[k]; if (isFinite(v) && v > 0 && LEVELS[k] && (best[k] == null || v < best[k])) best[k] = v; }
       if (mine) for (const k in best) if (mine.b[k] == null || best[k] < +mine.b[k]) changed = true;
@@ -294,15 +299,20 @@ async function initDb() {
     }, () => { clearTimeout(to); dbState = 'off'; renderBoard(); });
   } catch { dbState = 'off'; renderBoard(); }
 }
+// Aynı kişi tabloda iki kez görünmesin: kodla taşınmış eski kayıtlar gizlenir, aynı ada sahip satırlardan yalnız en iyisi kalır.
+let movedIds = new Set();
+function uniq(rows, keepMoved) { const seen = new Set(); return rows.filter(r => { if (!keepMoved && movedIds.has(r.id)) return false; const nm = names[r.id]; if (!nm) return true; const k = nameKey(nm) || r.id; if (seen.has(k)) return false; seen.add(k); return true; }); }
 const sumB = (r, from = 0, to = 30) => { let s = 0; for (let i = from; i < to; i++) s += +r.b[i] || 0; return s; };
 const cntB = (r, from = 0, to = 30) => { let n = 0; for (let i = from; i < to; i++) if (+r.b[i] > 0) n++; return n; };
+// Sekmenin kapsadığı bölüm aralığı: Toplam = tüm bölümler; wN = GROUPS[N] (3 dünya, uzun parkurlar, Altın Tapınak)
+const tabRange = tab => tab === 'tot' ? [0, LEVELS.length] : tab[0] === 'w' ? [GROUPS[+tab.slice(1)].from, GROUPS[+tab.slice(1)].to] : null;
 function sorted(tab) {
-  if (tab[0] === 't' || tab[0] === 'w') { const [a, b] = tab === 'tot' ? [0, 30] : [(+tab[1]) * 10, (+tab[1]) * 10 + 10];
-    return scores.filter(r => cntB(r, a, b) > 0).sort((x, y) => (cntB(y, a, b) - cntB(x, a, b)) || (sumB(x, a, b) - sumB(y, a, b))); }
-  return scores.filter(r => +r.b[tab] > 0).sort((a, b) => +a.b[tab] - +b.b[tab]);
+  const rg = tabRange(tab);
+  if (rg) { const [a, b] = rg; return uniq(scores.filter(r => cntB(r, a, b) > 0).sort((x, y) => (cntB(y, a, b) - cntB(x, a, b)) || (sumB(x, a, b) - sumB(y, a, b)))); }
+  return uniq(scores.filter(r => +r.b[tab] > 0).sort((a, b) => +a.b[tab] - +b.b[tab]));
 }
 function rankOf(i) { if (dbState !== 'ok') return ''; const s = sorted(String(i)); const k = s.findIndex(r => r.id === me); return k >= 0 ? (k + 1) + ' / ' + s.length : ''; }
-$('bTabs').innerHTML = _tf("<button data-t=\"on\" aria-pressed=\"false\">Online yarış</button><button data-t=\"daily\" aria-pressed=\"false\">Günün Parkuru</button><button data-t=\"endless\" aria-pressed=\"false\">Sonsuz Koşu</button><button data-t=\"tot\" aria-pressed=\"true\">Toplam</button>") + WORLDS.slice(0, 3).map((w, i) => `<button data-t="w${i}" aria-pressed="false">${esc(w.name)}</button>`).join('');
+$('bTabs').innerHTML = _tf("<button data-t=\"on\" aria-pressed=\"false\">Online yarış</button><button data-t=\"daily\" aria-pressed=\"false\">Günün Parkuru</button><button data-t=\"endless\" aria-pressed=\"false\">Sonsuz Koşu</button><button data-t=\"tot\" aria-pressed=\"true\">Toplam</button>") + GROUPS.map((g, i) => `<button data-t="w${i}" aria-pressed="false">${g.prem ? ic('crown', 'fill crn') : ''}${esc(g.name)}</button>`).join('');
 $('bTabs').querySelectorAll('button').forEach(b => b.classList.add('opt'));
 $('bLevel').innerHTML = _t("<option value=\"\">Bölüm seç…</option>") + LEVELS.map((L, i) => `<option value="${i}">${i + 1}. ${esc(L.name)}</option>`).join('');
 $('bTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; bTab = b.dataset.t; $('bLevel').value = ''; $('bTabs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderBoard(); });
@@ -313,12 +323,12 @@ function renderBoard() {
   if (bTab === 'daily' || bTab === 'endless') { renderModeBoard(body, note, bTab); return; }
   if (dbState === 'off') { body.innerHTML = ''; note.textContent = _t("Ortak skor tablosu bu görünümde kullanılamıyor. Rekorların bu cihazda saklanıyor."); return; }
   if (dbState === 'loading') { body.innerHTML = ''; note.textContent = _t("Tablo yükleniyor…"); return; }
-  const rows = sorted(bTab).filter(vis); const agg = bTab[0] === 't' || bTab[0] === 'w'; const [a, b] = bTab === 'tot' ? [0, 30] : bTab[0] === 'w' ? [(+bTab[1]) * 10, (+bTab[1]) * 10 + 10] : [0, 0];
+  const rg = tabRange(bTab), rows = sorted(bTab).filter(vis); const agg = !!rg; const [a, b] = rg || [0, 0];
   if (!rows.length) { body.innerHTML = ''; note.textContent = _t("Burada henüz kimsenin süresi yok. İlk sen ol!"); return; }
   body.innerHTML = `<table><thead><tr><th class="rk">#</th><th>${_t('Oyuncu')}</th><th>${_t('Karakter')}</th>${agg ? _t("<th class=\"r\">Bölüm</th>") : ''}<th class="r">${agg ? _t('Toplam') : _t("Süre")}</th></tr></thead><tbody>` +
     rows.slice(0, 25).map((r, k) => { const ci = charIndex(+r.c || 0); const tm = agg ? fmt(sumB(r, a, b)) : fmt(+r.b[bTab]); const md = agg ? -1 : medalOf(+bTab, +r.b[bTab]);
       return `<tr class="${r.id === me ? 'me' : ''}" data-u="${esc(r.id)}"><td class="rk">${k + 1}</td><td>${esc(names[r.id] || (r.id === me ? _t('Sen') : _t('Oyuncu')))}${crown(r)}</td><td>${esc(ROSTER[ci].ad)}</td>${agg ? `<td class="r">${cntB(r, a, b)}/${b - a}</td>` : ''}<td class="r">${md >= 0 && md < 3 ? `<span class="dot" style="display:inline-block;background:${MED[md][1]}"></span> ` : ''}${tm} sn</td></tr>`; }).join('') + '</tbody></table>';
-  note.textContent = (dbState === 'slow' ? _t("Tablo güncel olmayabilir. ") : '') + (writeOk ? (backend.kind === 'claude' ? _t("Tablo, bu sayfayı paylaştığın herkesle ortak. ") : _t("Tablo tüm oyuncularla ortak. ")) + _t("Toplamda önce bitirilen bölüm sayısına, sonra süreye bakılır.") : _t("Skorun tabloya yazılamadı: sayfanın sahibinden \"Katkıda bulunan\" erişimi iste."));
+  note.textContent = (dbState === 'slow' ? _t("Tablo güncel olmayabilir. ") : '') + (writeOk ? (backend.kind === 'claude' ? _t("Tablo, bu sayfayı paylaştığın herkesle ortak. ") : _t("Tablo tüm oyuncularla ortak. ")) + _tf("Toplam {0} bölüm. Sıralamada önce bitirilen bölüm sayısına, sonra toplam süreye bakılır.", LEVELS.length) : _t("Skorun tabloya yazılamadı: sayfanın sahibinden \"Katkıda bulunan\" erişimi iste."));
 }
 $('boardBtn').onclick = () => { show('board'); renderBoard(); };
 
@@ -373,12 +383,14 @@ function modeResult(title, big, pbText, goals, share, rank) {
   $('rReviveRow').hidden = !(MODE === 'endless' && !ENDLESS.revived && platform.rewardedAvailable());
   $('rGoals').textContent = goals; $('rNext').textContent = _t("Menüye dön"); $('rAgain').textContent = MODE === 'endless' ? _t("Yeni koşu") : _t("Tekrar dene"); lastShare = share;
 }
-const sortedDaily = () => dailyBoard.filter(r => r.d === dayKey() && +r.t > 0).sort((a, b) => a.t - b.t);
-const sortedEndless = () => endlessBoard.filter(r => +r.m > 0).sort((a, b) => b.m - a.m);
+const sortedDaily = () => uniq(dailyBoard.filter(r => r.d === dayKey() && +r.t > 0).sort((a, b) => a.t - b.t));
+const sortedEndless = () => uniq(endlessBoard.filter(r => +r.m > 0).sort((a, b) => b.m - a.m));
 function rankIn(rows) { const k = rows.findIndex(r => r.id === me); return k >= 0 ? (k + 1) + ' / ' + rows.length : ''; }
 function subscribeModeBoards() { if (!db) return;
-  db.collection('daily').limit(500).onSnapshot(s => { dailyBoard = s.docs.map(d => ({ id: d.id, ...(d.data() || {}) })); ensureNames(dailyBoard.map(r => r.id)); if (bTab === 'daily') renderBoard(); }, () => {});
-  db.collection('endless').limit(500).onSnapshot(s => { endlessBoard = s.docs.map(d => ({ id: d.id, ...(d.data() || {}) })); ensureNames(endlessBoard.map(r => r.id)); if (bTab === 'endless') renderBoard(); }, () => {}); }
+  db.collection('daily').limit(500).onSnapshot(s => { dailyBoard = s.docs.map(d => ({ id: d.id, ...(d.data() || {}) }));
+    const md = dailyBoard.find(r => r.id === me); if (md && md.d === dayKey() && +md.t > 0 && (!dailyBest || dailyBest.d !== md.d || md.t < dailyBest.t)) { dailyBest = { d: md.d, t: +md.t }; store.set('daily', dailyBest); } ensureNames(dailyBoard.map(r => r.id)); if (bTab === 'daily') renderBoard(); }, () => {});
+  db.collection('endless').limit(500).onSnapshot(s => { endlessBoard = s.docs.map(d => ({ id: d.id, ...(d.data() || {}) }));
+    const mm = endlessBoard.find(r => r.id === me); if (mm && (+mm.m | 0) > endlessBest) { endlessBest = +mm.m | 0; store.set('endless', endlessBest); } ensureNames(endlessBoard.map(r => r.id)); if (bTab === 'endless') renderBoard(); }, () => {}); }
 async function ensureNames(ids) { if (!U) return; const need = ids.filter(id => !(id in names)); if (!need.length) return; try { const ps = await U.profiles(need); for (const id of need) names[id] = cleanName(ps && ps[id] && ps[id].name); } catch {} if (!$('board').hidden) renderBoard(); }
 function renderModeBoard(body, note, kind) {
   if (dbState !== 'ok') { body.innerHTML = ''; note.textContent = _t("Ortak tablo bu görünümde kullanılamıyor."); return; }
@@ -507,7 +519,7 @@ let raceBoard = [];
 function subscribeRaceBoard() { if (!db) return; db.collection('race').limit(500).onSnapshot(s => { raceBoard = s.docs.map(d => ({ id: d.id, ...(d.data() || {}) })); ensureNames(raceBoard.map(r => r.id)); if (bTab === 'on') renderBoard(); renderLobby(); }, () => {}); }
 function renderRaceBoard(body, note) {
   if (dbState !== 'ok') { body.innerHTML = ''; note.textContent = _t("Online sıralama bu görünümde kullanılamıyor."); return; }
-  const rows = raceBoard.filter(r => +r.r > 0 && vis(r)).sort((a, b) => (+b.w || 0) - (+a.w || 0) || (+b.r || 0) - (+a.r || 0));
+  const rows = uniq(raceBoard.filter(r => +r.r > 0 && vis(r)).sort((a, b) => (+b.w || 0) - (+a.w || 0) || (+b.r || 0) - (+a.r || 0)), true);
   if (!rows.length) { body.innerHTML = ''; note.textContent = _t("Henüz online yarış yapılmadı. Bir arkadaşını çağır, ilk galibiyeti al!"); return; }
   body.innerHTML = _t("<table><thead><tr><th class=\"rk\">#</th><th>Oyuncu</th><th class=\"r\">Galibiyet</th><th class=\"r\">Yarış</th></tr></thead><tbody>") + rows.slice(0, 25).map((r, k) =>
     `<tr class="${r.id === me ? 'me' : ''}" data-u="${esc(r.id)}"><td class="rk">${k + 1}</td><td>${esc(names[r.id] || (r.id === me ? _t('Sen') : _t('Oyuncu')))}${crown(r)}</td><td class="r">${+r.w || 0}</td><td class="r">${+r.r || 0}</td></tr>`).join('') + '</tbody></table>';
@@ -560,13 +572,46 @@ $('sLang').onclick = e => { const b = e.target.closest('button'); if (b && b.dat
 $('sSnd').onclick = () => { soundOn = !soundOn; store.set('snd', soundOn); G.setSound(soundOn); renderSettings(); };
 $('sHap').onclick = () => { hapOn = !hapOn; store.set('hap', hapOn); renderSettings(); if (hapOn) platform.haptic('light'); };
 $('sGhost').onclick = () => { ghostOn = !ghostOn; store.set('ghost', ghostOn); renderSettings(); };
+// ───────── Oyuncu kodu: oyun silinip kurulunca ya da telefon değişince adını ve rekorlarını geri almak için.
+// Kod yalnız bu cihazda durur; sunucuda yalnız özeti (SHA-256) tutulur. Firestore kuralları özeti doğrulayarak taşımaya izin verir.
+const RC_ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+function mySecret() { let v = store.get('rcS', ''); if (!/^[0-9A-Z]{12}$/.test(v)) { const a = new Uint32Array(12); crypto.getRandomValues(a); v = Array.from(a, x => RC_ABC[x % 32]).join(''); store.set('rcS', v); } return v; }
+const hashOf = v => sha256hex('kp:' + v), myHash = () => hashOf(mySecret());
+const fmtCode = v => v.match(/.{1,4}/g).join('-');
+async function ensureRc() { if (backend.kind !== 'firebase' || !db || !me) return; const h = myHash(); try { const d = await db.doc('rc/' + h).get(); if (!d.exists) await db.doc('rc/' + h).set({ by: me, at: Date.now() }); } catch {} }
+async function recoverWith(code) {
+  const v = String(code || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+  if (v.length !== 12) return 'bad'; if (v === mySecret()) return 'self';
+  if (backend.kind !== 'firebase' || !db || !me) return 'off';
+  const h = hashOf(v); let old;
+  try { const d = await db.doc('rc/' + h).get(); if (!d.exists) return 'bad'; old = d.data().by; } catch { return 'off'; }
+  if (!old || old === me) return 'self';
+  try { await db.doc('claims/' + me).set({ from: h, s: v, at: Date.now() }); } catch { return 'off'; }
+  // eski kayıttaki rekorları al (her bölümde daha iyi olan süre kalır)
+  let canMove = false;
+  try { const d = await db.doc('scores2/' + old).get(); const od = d.exists ? d.data() : null; const b = (od && od.b) || {}; canMove = !!(od && od.h === h);
+    for (const k in b) { const t = +b[k]; if (LEVELS[k] && isFinite(t) && t > 0 && (best[k] == null || t < best[k])) best[k] = t; } store.set('best', best); } catch {}
+  try { const d = await db.doc('endless/' + old).get(); const m = d.exists ? +d.data().m | 0 : 0; if (m > endlessBest) { endlessBest = m; store.set('endless', m); if (writeOk) db.doc('endless/' + me).set({ m, c: charIdx, p: isPremium() ? 1 : 0, at: Date.now() }).catch(() => {}); } } catch {}
+  // eski adı bu cihaza taşı
+  let nm = ''; try { const ps = await U.profiles([old]); nm = cleanName(ps && ps[old] && ps[old].name); } catch {}
+  if (nm) { const k = nameKey(nm), mine = store.get('nameKey', '');
+    try { await db.doc('names/' + k).set({ by: me, at: Date.now(), h: myHash() }); if (mine && mine !== k) db.doc('names/' + mine).delete().catch(() => {}); store.set('nameKey', k); } catch {}
+    store.set('name', nm); names[me] = nm; $('sName').value = nm; if (U.setName) U.setName(nm).catch(() => {}); }
+  if (canMove) { store.set('movedFrom', old); movedIds.add(old); } submit(); renderMenu(); renderBoard(); return 'ok';
+}
+$('sCode').onclick = () => { const v = mySecret(); $('sCodeV').textContent = fmtCode(v); $('sCodeBox').hidden = false; ensureRc(); };
+$('sCodeCopy').onclick = async () => { try { await navigator.clipboard.writeText(fmtCode(mySecret())); toast(_t("Kod kopyalandı")); } catch { toast(_t("Kodu elle not al")); } };
+$('sRecover').onclick = async () => { const r = await recoverWith($('sRecoverIn').value);
+  toast(r === 'ok' ? _t("Adın ve rekorların bu cihaza taşındı.") : r === 'self' ? _t("Bu zaten bu cihazın kodu.") : r === 'bad' ? _t("Kod bulunamadı. Harfleri kontrol et.") : _t("Bağlantı yok, şimdi denenemedi."));
+  if (r === 'ok') $('sRecoverIn').value = ''; };
+
 // Oyuncu adları benzersiz: bir ad alınınca (büyük/küçük harf, boşluk ve Türkçe harf farkı gözetmeden) başkası aynısını alamaz.
 async function claimName(v) {
   if (backend.kind !== 'firebase' || !db || !me) return 'ok';
   const old = store.get('nameKey', ''), k = v ? nameKey(v) : '';
   if (v && k.length < 2) return 'short';
   if (k && k !== old) {
-    try { const d = await db.doc('names/' + k).get(); if (d.exists && d.data().by !== me) return 'taken'; if (!d.exists) await db.doc('names/' + k).set({ by: me, at: Date.now() }); }
+    try { const d = await db.doc('names/' + k).get(); if (d.exists && d.data().by !== me) return 'taken'; if (!d.exists) await db.doc('names/' + k).set({ by: me, at: Date.now(), h: myHash() }); }
     catch { return 'err'; }
   }
   if (old && old !== k) db.doc('names/' + old).delete().catch(() => {});
@@ -585,6 +630,7 @@ $('sDelete').onclick = () => ask(_t("Verilerini sil"), _t("Rekorların, hayalet 
   if (backend.kind === 'firebase' && db && me) { await Promise.all(['scores2', 'daily', 'endless', 'race', 'profiles'].map(c => db.doc(c + '/' + me).delete().catch(() => {})));
     // sahibi olduğun bölüm rekorları (rekor hayaleti) da silinir
     if (store.get('nameKey', '')) { await db.doc('names/' + store.get('nameKey', '')).delete().catch(() => {}); store.set('nameKey', ''); }
+    await db.doc('rc/' + myHash()).delete().catch(() => {}); await db.doc('claims/' + me).delete().catch(() => {});
     await Promise.all(LEVELS.map(async (_, i) => { try { const d = await db.doc('wr/' + i).get(); if (d.exists && d.data().by === me) { await db.doc('wr/' + i).delete(); delete wrCache[i]; } } catch {} })); }
   try { for (const k of Object.keys(localStorage)) if (k.startsWith('kp2_')) localStorage.removeItem(k); } catch {}
   await platform.deleteData(); location.reload();

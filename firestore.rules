@@ -6,13 +6,19 @@ service cloud.firestore {
     function own(uid) { return signedIn() && request.auth.uid == uid; }
     function small() { return request.resource.size() <= 64; }
 
+    // mv: oyuncu kodu ile taşınan eski kaydın kimliği; yalnız o kaydın kodunu kanıtlayan oyuncu yazabilir.
     match /scores2/{uid} {
       allow read: if true;
       allow delete: if own(uid);
       allow create, update: if own(uid) && small()
         && request.resource.data.b is map && request.resource.data.b.size() <= 64
-        && request.resource.data.n is int && request.resource.data.n >= 0 && request.resource.data.n <= 30
-        && request.resource.data.c is int;
+        && request.resource.data.n is int && request.resource.data.n >= 0 && request.resource.data.n <= 64
+        && request.resource.data.c is int
+        && (!('h' in request.resource.data) || (request.resource.data.h is string && request.resource.data.h.size() == 64))
+        && (!('mv' in request.resource.data) || (request.resource.data.mv is string && (
+             (resource != null && 'mv' in resource.data && resource.data.mv == request.resource.data.mv)
+             || get(/databases/$(database)/documents/scores2/$(request.resource.data.mv)).data.h
+                == get(/databases/$(database)/documents/claims/$(request.auth.uid)).data.from)));
     }
     match /daily/{uid} {
       allow read: if true;
@@ -54,8 +60,27 @@ service cloud.firestore {
     match /names/{k} {
       allow read: if true;
       allow create: if signedIn() && k.size() >= 2 && k.size() <= 32 && k.matches('[a-z0-9]+')
-        && request.resource.data.keys().hasOnly(['by', 'at']) && request.resource.data.by == request.auth.uid;
+        && request.resource.data.keys().hasOnly(['by', 'at', 'h']) && request.resource.data.by == request.auth.uid;
+      // sahibi günceller; ya da eski sahibin oyuncu kodunu kanıtlayan oyuncu adı kendine taşır
+      allow update: if signedIn() && request.resource.data.keys().hasOnly(['by', 'at', 'h']) && request.resource.data.by == request.auth.uid
+        && (resource.data.by == request.auth.uid
+            || ('h' in resource.data && resource.data.h == get(/databases/$(database)/documents/claims/$(request.auth.uid)).data.from));
       allow delete: if signedIn() && resource.data.by == request.auth.uid;
+    }
+    // Oyuncu kodu: rc/{kodun özeti} → kaydın sahibi. Özeti bilmek için kodu bilmek gerekir.
+    match /rc/{h} {
+      allow read: if true;
+      allow create: if signedIn() && h.matches('[0-9a-f]{64}') && request.resource.data.keys().hasOnly(['by', 'at']) && request.resource.data.by == request.auth.uid;
+      allow delete: if signedIn() && resource.data.by == request.auth.uid;
+    }
+    // Kod kanıtı: oyuncu kodunu yazan cihaz burada kanıtlar; kimse okuyamaz, yalnız kurallar kullanır.
+    match /claims/{uid} {
+      allow read: if false;
+      allow create, update: if own(uid) && request.resource.data.keys().hasOnly(['from', 's', 'at'])
+        && request.resource.data.s is string && request.resource.data.s.size() == 12
+        && hashing.sha256('kp:' + request.resource.data.s).toHexString().lower() == request.resource.data.from
+        && exists(/databases/$(database)/documents/rc/$(request.resource.data.from));
+      allow delete: if own(uid);
     }
     // Oyuncu bildirimleri: herkes yazabilir, yalnız konsoldan okunur.
     match /reports/{rid} {
